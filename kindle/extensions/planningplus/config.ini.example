@@ -1,0 +1,19 @@
+# Copier en config.ini (même dossier) et remplir. Ce fichier n'est jamais lu par la page web :
+# le jeton reste côté natif.
+[planningplus]
+# URL de l'app Planning+ (sans / final)
+api_base=https://planning-plus-two.vercel.app
+# Planning+ → Réglages → Tokens API → « Kindle »
+token=pp_xxxxxxxxxxxxxxxx
+# Météo (Open-Meteo, sans clé)
+city=Paris
+lat=48.85
+lon=2.35
+
+[apps]
+# id=nom | sous-titre | icône (book, cards, library, globe, flag, sync, home) | commande
+koreader=KOReader | Lire | book | /mnt/us/koreader/koreader.sh --kual
+# À vérifier après installation de RAnki (chemin du raccourci fourni par le zip)
+ranki=Anki | Réviser | cards | sh /mnt/us/extensions/ranki/shortcut_ranki.sh
+library=Bibliothèque | Kindle | library | lipc-set-prop com.lab126.appmgrd start app://com.lab126.booklet.home
+browser=Navigateur | Web | globe | lipc-set-prop com.lab126.appmgrd start app://com.lab126.browser

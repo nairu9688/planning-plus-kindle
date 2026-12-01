@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "name": "Planning+",
+      "priority": 0,
+      "items": [
+        { "name": "Ouvrir Planning+", "priority": 1, "action": "bin/launch.sh", "exitmenu": true },
+        { "name": "Service veille + réveil : démarrer", "priority": 2, "action": "bin/service.sh", "params": "start" },
+        { "name": "Service veille + réveil : arrêter", "priority": 3, "action": "bin/service.sh", "params": "stop" },
+        { "name": "Démarrage auto : activer", "priority": 4, "action": "bin/autostart.sh", "params": "on" },
+        { "name": "Démarrage auto : désactiver", "priority": 5, "action": "bin/autostart.sh", "params": "off" },
+        { "name": "Journal", "priority": 6, "action": "bin/showlog.sh" }
+      ]
+    }
+  ]
+}

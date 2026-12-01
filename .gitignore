@@ -1,0 +1,6 @@
+node_modules/
+build/
+dist/
+kindle/extensions/planningplus/config.ini
+kindle/extensions/planningplus/bin/planningplus
+kindle/extensions/planningplus/bin/fbink

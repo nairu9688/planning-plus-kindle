@@ -1,0 +1,15 @@
+{
+  "name": "planning-plus-kindle",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Launcher Planning+ pour Kindle jailbreakée",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "preview": "NODE_PATH=$(npm root -g) node tools/preview.mjs",
+    "check:es5": "node tools/check-es5.mjs",
+    "package": "sh tools/package.sh"
+  },
+  "devDependencies": {
+    "acorn": "^8.14.0"
+  }
+}

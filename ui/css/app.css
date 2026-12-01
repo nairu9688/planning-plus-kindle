@@ -1,0 +1,254 @@
+/*
+ * Planning+ Kindle — feuille de style e-ink.
+ * Contraintes du WebKit de la Kindle : pas de variables CSS, pas de grid, pas de gap,
+ * pas d'animations ni de flou. Mise en page en display:table / inline-block / positions.
+ * Canevas de conception 618 × 824 px, mis à l'échelle de l'écran par `zoom` (voir app.js).
+ * Palette : 16 niveaux de gris e-ink — noir #000, encre #1c1c1e, gris #6e6e73, trait #d1d1d6, fond #f2f2f7.
+ */
+
+@font-face { font-family: "Inter"; font-weight: 400; src: url("../fonts/Inter-Regular.otf"); }
+@font-face { font-family: "Inter"; font-weight: 500; src: url("../fonts/Inter-Medium.otf"); }
+@font-face { font-family: "Inter"; font-weight: 600; src: url("../fonts/Inter-SemiBold.otf"); }
+@font-face { font-family: "Inter"; font-weight: 700; src: url("../fonts/Inter-Bold.otf"); }
+@font-face { font-family: "Inter Display"; font-weight: 700; src: url("../fonts/InterDisplay-Bold.otf"); }
+
+* { margin: 0; padding: 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
+html, body { background: #fff; color: #1c1c1e; overflow: hidden; }
+body { font-family: "Inter", sans-serif; font-size: 15px; line-height: 1.3; -webkit-font-smoothing: antialiased; }
+#app { position: relative; width: 618px; height: 824px; overflow: hidden; background: #fff; }
+.view { position: absolute; left: 0; top: 0; width: 618px; height: 824px; }
+
+/* ---------- Barre d'état ---------- */
+.status { height: 30px; padding: 0 24px; font-size: 12px; font-weight: 600; color: #1c1c1e; }
+.status .l, .status .c, .status .r { display: table-cell; vertical-align: middle; height: 30px; }
+.status .row { display: table; width: 100%; }
+.status .l { width: 22%; }
+.status .c { width: 56%; text-align: center; color: #6e6e73; font-weight: 500; }
+.status .r { width: 22%; text-align: right; }
+.batt { display: inline-block; width: 22px; height: 11px; border: 1.5px solid #1c1c1e; border-radius: 3px; vertical-align: -1px; margin-left: 4px; padding: 1px; position: relative; }
+.batt i { display: block; height: 100%; background: #1c1c1e; border-radius: 1px; }
+.batt:after { content: ""; position: absolute; right: -4px; top: 2px; width: 2px; height: 4px; background: #1c1c1e; border-radius: 0 1px 1px 0; }
+.dot-off { display: inline-block; width: 7px; height: 7px; border-radius: 4px; border: 1.5px solid #1c1c1e; margin-right: 4px; vertical-align: 0; }
+.dot-on { display: inline-block; width: 7px; height: 7px; border-radius: 4px; background: #1c1c1e; margin-right: 4px; vertical-align: 0; }
+
+/* ---------- En-têtes ---------- */
+.page { padding: 0 24px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6e6e73; }
+.title-xl { font-family: "Inter Display", "Inter", sans-serif; font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: #000; }
+.title-l { font-family: "Inter Display", "Inter", sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: #000; }
+.sub { font-size: 15px; color: #6e6e73; margin-top: 6px; }
+.sub b { color: #1c1c1e; font-weight: 600; }
+.head { padding-top: 10px; padding-bottom: 14px; }
+.head-back { display: table; width: 100%; padding-top: 6px; padding-bottom: 12px; }
+.head-back > div { display: table-cell; vertical-align: middle; }
+.back { width: 44px; font-size: 26px; font-weight: 500; }
+.head-back .act { text-align: right; width: 120px; font-size: 14px; font-weight: 600; }
+
+/* ---------- Cartes ---------- */
+.card { background: #f2f2f7; border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; position: relative; }
+.card.line { background: #fff; border: 1.5px solid #d1d1d6; }
+.card.ink { background: #000; color: #fff; }
+.card.ink .eyebrow, .card.ink .muted { color: #aeaeb2; }
+.card-h { display: table; width: 100%; margin-bottom: 8px; }
+.card-h > div { display: table-cell; vertical-align: baseline; }
+.card-h .r { text-align: right; font-size: 13px; color: #6e6e73; font-weight: 500; }
+.muted { color: #6e6e73; }
+.cols { display: table; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.cols > .col { display: table-cell; vertical-align: top; }
+.cols > .col + .col { padding-left: 12px; }
+.cols .card { height: 100%; }
+
+/* Maintenant / ensuite */
+.now { display: table; width: 100%; }
+.now > div { display: table-cell; vertical-align: middle; }
+.now .t { font-size: 20px; font-weight: 700; color: #000; letter-spacing: -0.01em; }
+.now .m { font-size: 13px; color: #6e6e73; margin-top: 2px; }
+.now .next { width: 44%; border-left: 1.5px solid #d1d1d6; padding-left: 14px; }
+.now .next .t { font-size: 16px; font-weight: 600; color: #1c1c1e; }
+.bar { height: 6px; background: #d1d1d6; border-radius: 3px; margin-top: 10px; overflow: hidden; }
+.bar i { display: block; height: 6px; background: #000; border-radius: 3px; }
+.card.ink .bar { background: #48484a; }
+.card.ink .bar i { background: #fff; }
+
+/* Héros DS */
+.hero .big { font-family: "Inter Display", "Inter", sans-serif; font-size: 76px; font-weight: 700; letter-spacing: -0.04em; line-height: 0.9; }
+.hero .unit { font-size: 17px; font-weight: 600; margin-left: 4px; }
+.hero .name { font-size: 19px; font-weight: 700; margin-top: 10px; letter-spacing: -0.01em; }
+.hero .when { font-size: 13px; margin-top: 2px; }
+.hero .gl { display: table; width: 100%; margin-top: 12px; font-size: 12px; }
+.hero .gl > div { display: table-cell; }
+.hero .gl .r { text-align: right; }
+
+/* Khôlle */
+.kh .t { font-size: 18px; font-weight: 700; color: #000; margin-top: 6px; letter-spacing: -0.01em; }
+.kh .when { font-size: 28px; font-weight: 700; font-family: "Inter Display", "Inter", sans-serif; margin-top: 10px; letter-spacing: -0.02em; }
+.kh .m { font-size: 13px; color: #6e6e73; margin-top: 2px; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 10px; background: #fff; color: #1c1c1e; border: 1.5px solid #1c1c1e; margin-top: 10px; }
+.pill.solid { background: #000; color: #fff; border-color: #000; }
+
+/* Listes cochables */
+.list .it { display: table; width: 100%; padding: 7px 0; }
+.list .it + .it { border-top: 1px solid #d1d1d6; }
+.list .it > div { display: table-cell; vertical-align: middle; }
+.list .ck { width: 34px; }
+.ckb { display: inline-block; width: 24px; height: 24px; border: 2px solid #1c1c1e; border-radius: 12px; text-align: center; line-height: 20px; font-size: 14px; font-weight: 700; }
+.ckb.on { background: #000; color: #fff; border-color: #000; }
+.ckb.sq { border-radius: 7px; }
+.list .tx { font-size: 15px; font-weight: 500; color: #1c1c1e; }
+.list .tx .s { display: block; font-size: 12px; font-weight: 500; color: #6e6e73; margin-top: 1px; }
+.list .it.done .tx { color: #8e8e93; text-decoration: line-through; }
+.list .rt { text-align: right; font-size: 12px; font-weight: 600; color: #6e6e73; width: 74px; white-space: nowrap; }
+.list .rt.warn { color: #000; }
+.tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 4px; border: 1.2px solid #6e6e73; color: #3a3a3c; margin-right: 6px; vertical-align: 1px; }
+.tag.inv { background: #000; border-color: #000; color: #fff; }
+
+/* Dock */
+.dock { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; padding: 10px 18px 18px 18px; border-top: 1px solid #d1d1d6; background: #fff; }
+.dock .row { display: table; width: 100%; table-layout: fixed; }
+.dock .d { display: table-cell; text-align: center; vertical-align: top; }
+.dock .ic { display: inline-block; width: 60px; height: 60px; border-radius: 16px; background: #f2f2f7; text-align: center; padding-top: 14px; }
+.dock .ic svg { width: 32px; height: 32px; }
+.dock .d.main .ic { background: #000; }
+.dock .lb { display: block; font-size: 12px; font-weight: 600; margin-top: 6px; color: #1c1c1e; }
+svg { display: inline-block; }
+.dock .d.main svg * { stroke: #fff; }
+
+/* Bandeau chrono en cours */
+.banner { display: table; width: 100%; background: #000; color: #fff; border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
+.banner > div { display: table-cell; vertical-align: middle; }
+.banner .t { font-size: 15px; font-weight: 700; }
+.banner .r { text-align: right; font-size: 13px; font-weight: 700; }
+.banner .stop { display: inline-block; background: #fff; color: #000; border-radius: 10px; padding: 5px 12px; }
+
+/* ---------- Session libre ---------- */
+.subj { display: table; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 10px; margin-top: -10px; }
+.subj .r { display: table-row; }
+.subj .s { display: table-cell; padding-right: 10px; }
+.subj .s:last-child { padding-right: 0; }
+.tile { height: 104px; border-radius: 18px; background: #f2f2f7; padding: 12px; position: relative; border: 2px solid #f2f2f7; }
+.tile .mono { font-family: "Inter Display", "Inter", sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: #000; }
+.tile .nm { position: absolute; left: 12px; bottom: 26px; font-size: 13px; font-weight: 700; color: #1c1c1e; }
+.tile .wk { position: absolute; left: 12px; bottom: 10px; font-size: 11px; font-weight: 500; color: #6e6e73; }
+.tile.sel { background: #000; border-color: #000; }
+.tile.sel .mono, .tile.sel .nm { color: #fff; }
+.tile.sel .wk { color: #aeaeb2; }
+.tile .mini { position: absolute; right: 12px; top: 14px; width: 30px; height: 4px; background: #d1d1d6; border-radius: 2px; overflow: hidden; }
+.tile .mini i { display: block; height: 4px; background: #000; }
+.tile.sel .mini { background: #48484a; }
+.tile.sel .mini i { background: #fff; }
+.sec { font-size: 13px; font-weight: 700; color: #1c1c1e; margin: 16px 0 8px 0; }
+.sec .muted { font-weight: 500; }
+.chips { line-height: 0; }
+.chip { display: inline-block; line-height: 1.2; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 19px; border: 1.5px solid #d1d1d6; margin: 0 6px 8px 0; color: #1c1c1e; background: #fff; }
+.chip.sel { background: #000; border-color: #000; color: #fff; }
+.seg { display: table; width: 100%; table-layout: fixed; background: #f2f2f7; border-radius: 12px; padding: 3px; }
+.seg > div { display: table-cell; text-align: center; font-size: 14px; font-weight: 600; padding: 9px 0; border-radius: 9px; color: #3a3a3c; }
+.seg > .sel { background: #fff; color: #000; border: 1.5px solid #1c1c1e; }
+.cta { display: block; text-align: center; background: #000; color: #fff; font-size: 18px; font-weight: 700; padding: 18px 0; border-radius: 16px; letter-spacing: -0.01em; }
+.cta.off { background: #d1d1d6; color: #fff; }
+.cta-2 { display: block; text-align: center; font-size: 16px; font-weight: 600; padding: 14px 0; border-radius: 16px; border: 1.5px solid #1c1c1e; color: #000; }
+.bottom { position: absolute; left: 24px; right: 24px; bottom: 24px; }
+.input { border: 1.5px solid #d1d1d6; border-radius: 12px; padding: 12px 14px; font-size: 15px; color: #8e8e93; }
+
+/* Chrono plein écran */
+.run { text-align: center; padding-top: 70px; }
+.run .subject { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6e6e73; }
+.run .what { font-size: 22px; font-weight: 600; margin-top: 8px; color: #1c1c1e; }
+.ring { width: 300px; height: 300px; margin: 36px auto 0 auto; position: relative; }
+.ring svg { position: absolute; left: 0; top: 0; }
+.ring .in { position: absolute; left: 0; right: 0; top: 98px; text-align: center; }
+.ring .v { font-family: "Inter Display", "Inter", sans-serif; font-size: 72px; font-weight: 700; letter-spacing: -0.04em; color: #000; line-height: 1; }
+.ring .u { font-size: 15px; font-weight: 600; color: #6e6e73; margin-top: 6px; }
+.run .since { font-size: 14px; color: #6e6e73; margin-top: 26px; }
+.run .goal { display: inline-block; margin-top: 14px; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 12px; background: #f2f2f7; }
+
+/* ---------- Agenda ---------- */
+.agenda { position: relative; margin-top: 4px; }
+.ag-h { display: table; width: 100%; table-layout: fixed; margin-left: 34px; width: 536px; }
+.ag-h > div { display: table-cell; font-size: 13px; font-weight: 700; padding: 0 0 8px 6px; }
+.ag-h > div.today { color: #000; }
+.ag-h .muted { font-weight: 500; }
+.ag-b { position: relative; height: 560px; }
+.ag-hr { position: absolute; left: 0; right: 0; height: 1px; background: #e5e5ea; }
+.ag-hr span { position: absolute; left: 0; top: -7px; font-size: 10px; font-weight: 600; color: #8e8e93; }
+.ag-col { position: absolute; top: 0; bottom: 0; }
+.ev { position: absolute; left: 3px; right: 3px; border-radius: 8px; background: #f2f2f7; border-left: 4px solid #3a3a3c; padding: 4px 6px; overflow: hidden; font-size: 11px; line-height: 1.2; }
+.ev b { display: block; font-size: 12px; font-weight: 700; color: #000; }
+.ev.kh { background: #000; color: #fff; border-left-color: #000; }
+.ev.kh b { color: #fff; }
+.ev.ses { background: #fff; border: 1.5px dashed #6e6e73; border-left: 1.5px dashed #6e6e73; }
+.ag-now { position: absolute; height: 2px; background: #000; }
+.ag-now:before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: #000; }
+
+/* ---------- Échéances ---------- */
+.ex { display: table; width: 100%; padding: 10px 0; border-top: 1px solid #d1d1d6; }
+.ex:first-child { border-top: 0; }
+.ex > div { display: table-cell; vertical-align: middle; }
+.ex .n { width: 70px; }
+.ex .n b { display: block; font-family: "Inter Display", "Inter", sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: #000; }
+.ex .n span { font-size: 11px; font-weight: 600; color: #6e6e73; }
+.ex .t { font-size: 16px; font-weight: 700; color: #000; }
+.ex .m { font-size: 12px; color: #6e6e73; margin-top: 2px; }
+.ex .g { width: 110px; text-align: right; font-size: 12px; font-weight: 600; }
+.ex .g .bar { margin-top: 6px; }
+
+/* ---------- Plus / Apps ---------- */
+.apps { display: table; width: 100%; table-layout: fixed; }
+.apps > div { display: table-cell; text-align: center; vertical-align: top; }
+.app-ic { display: inline-block; width: 76px; height: 76px; border-radius: 20px; background: #f2f2f7; padding-top: 18px; }
+.app-ic svg { width: 40px; height: 40px; }
+.app-ic.ink { background: #000; }
+.app-ic.ink svg * { stroke: #fff; }
+.app-lb { display: block; font-size: 13px; font-weight: 600; margin-top: 8px; }
+.app-sb { display: block; font-size: 11px; color: #6e6e73; margin-top: 1px; }
+.rows .rw { display: table; width: 100%; padding: 10px 0; border-top: 1px solid #d1d1d6; }
+.rows .rw:first-child { border-top: 0; }
+.rows .rw > div { display: table-cell; vertical-align: middle; font-size: 15px; font-weight: 500; }
+.rows .rw .v { text-align: right; color: #6e6e73; font-size: 14px; }
+.sw { display: inline-block; width: 44px; height: 26px; border-radius: 13px; background: #d1d1d6; position: relative; vertical-align: middle; }
+.sw i { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 10px; background: #fff; }
+.sw.on { background: #000; }
+.sw.on i { left: 21px; }
+
+/* ---------- Écran de veille ---------- */
+.sleep { padding: 34px 34px 0 34px; height: 824px; position: relative; }
+.sleep .date { font-family: "Inter Display", "Inter", sans-serif; font-size: 44px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: #000; }
+.sleep .kicker { font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6e6e73; margin-bottom: 8px; }
+.sleep .wx { font-size: 16px; color: #3a3a3c; margin-top: 10px; font-weight: 500; }
+.sl-hero { margin-top: 26px; background: #000; color: #fff; border-radius: 24px; padding: 20px 22px; display: table; width: 100%; }
+.sl-hero > div { display: table-cell; vertical-align: middle; }
+.sl-hero .n { width: 128px; font-family: "Inter Display", "Inter", sans-serif; font-size: 96px; font-weight: 700; letter-spacing: -0.05em; line-height: 0.85; }
+.sl-hero .l1 { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #aeaeb2; }
+.sl-hero .l2 { font-size: 22px; font-weight: 700; margin-top: 4px; letter-spacing: -0.01em; }
+.sl-hero .l3 { font-size: 14px; color: #d1d1d6; margin-top: 4px; }
+.tl { margin-top: 22px; }
+.tl .it { display: table; width: 100%; padding: 8px 0; border-top: 1px solid #d1d1d6; }
+.tl .it:first-child { border-top: 0; }
+.tl .it > div { display: table-cell; vertical-align: middle; }
+.tl .h { width: 64px; font-size: 15px; font-weight: 700; color: #000; }
+.tl .x { font-size: 16px; font-weight: 600; color: #1c1c1e; }
+.tl .x span { font-weight: 500; color: #6e6e73; font-size: 13px; margin-left: 6px; }
+.tl .it.kh .x { font-weight: 800; }
+.tl .it.ses .h, .tl .it.ses .x { color: #000; }
+.sl-foot { position: absolute; left: 34px; right: 34px; bottom: 26px; display: table; width: 550px; font-size: 12px; color: #6e6e73; font-weight: 500; }
+.sl-foot > div { display: table-cell; }
+.sl-foot .r { text-align: right; }
+.sl-mini { display: table; width: 100%; table-layout: fixed; margin-top: 18px; }
+.sl-mini > div { display: table-cell; padding-right: 10px; }
+.sl-mini > div:last-child { padding-right: 0; }
+.sl-mini .b { border: 1.5px solid #1c1c1e; border-radius: 16px; padding: 12px 14px; height: 92px; }
+.sl-mini .k { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6e6e73; }
+.sl-mini .v { font-family: "Inter Display", "Inter", sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; color: #000; }
+.sl-mini .s { font-size: 12px; color: #3a3a3c; margin-top: 2px; font-weight: 500; }
+
+/* Toast (confirmation d'action) */
+.toast { position: absolute; left: 50%; bottom: 128px; margin-left: -150px; width: 300px; text-align: center; background: #000; color: #fff; font-size: 14px; font-weight: 600; padding: 12px 16px; border-radius: 14px; }
+.hide { display: none; }
+
+.sl-sec { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6e6e73; margin-top: 22px; }
+.sl-low { margin-top: 8px; }
+.sl-low div { font-size: 16px; font-weight: 500; color: #1c1c1e; padding: 6px 0 6px 14px; border-left: 3px solid #000; margin-bottom: 6px; }
+
+/* Saisie facultative : le clavier Kindle occupe le bas de l'écran, la feuille se place en haut. */
+.sheet { position: absolute; left: 16px; right: 16px; top: 90px; background: #fff; border: 2px solid #000; border-radius: 20px; padding: 16px; }
+.field { display: block; width: 100%; margin-top: 8px; font-family: "Inter", sans-serif; font-size: 18px; padding: 12px 14px; border: 1.5px solid #1c1c1e; border-radius: 12px; background: #fff; color: #000; -webkit-appearance: none; }
