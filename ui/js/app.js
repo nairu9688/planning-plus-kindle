@@ -555,6 +555,13 @@
   }
 
   function scale() {
+    var app = document.getElementById("app");
+    if (root.PP_EMBED) {
+      // Intégré dans une page (aperçu en ligne) : on met à l'échelle le cadre, pas la page.
+      app.style.zoom = app.parentNode.clientWidth / 618;
+      app.style.height = "824px";
+      return;
+    }
     var w = root.innerWidth || 618, z = w / 618;
     document.body.style.zoom = z;
     document.getElementById("app").style.height = Math.round((root.innerHeight || 824) / z) + "px";
@@ -579,6 +586,18 @@
       });
       setInterval(tick, 60000);
     },
-    state: S, render: render, go: go
+    state: S, render: render, go: go, scale: scale,
+    /** Aperçus : se placer à un moment donné, avec ou sans réseau / chrono. */
+    demo: function (o) {
+      var p = root.PPMock && root.PPMock.params;
+      if (p) { p.now = o.now; BOOT = Date.now(); }
+      S.focus = o.focus ? { subject: "droit", label: "Droit", description: "Fiche", startedAt: now() - o.focus * 60000 } : null;
+      S.device.wifi = !o.offline;
+      if (o.offline) { S.syncedAt = now() - 9.6 * 3600000; } else { S.syncedAt = now(); }
+      S.prompt = false;
+      S.pick = { subject: o.pick || null, what: o.what || null, mode: o.mode || "chrono", minutes: 30 };
+      S.view = o.view || "home";
+      render();
+    }
   };
 })(this);
