@@ -262,7 +262,7 @@ namespace PlanningPlus {
             var pb = pb0.scale_simple (600, 800, Gdk.InterpType.BILINEAR);
             if (pb == null) return;
             try {
-                pb.save (SLEEP_PNG + ".tmp", "png");
+                GrayPng.save (pb, SLEEP_PNG + ".tmp");
                 FileUtils.rename (SLEEP_PNG + ".tmp", SLEEP_PNG);
             } catch (Error e) {
                 warning ("capture veille : %s", e.message);
@@ -307,6 +307,117 @@ namespace PlanningPlus {
             }
             sb.append ("\"");
             return sb.str;
+        }
+    }
+
+    /**
+     * PNG 8 bits en niveaux de gris, sans compression (blocs « stored ») : seul format que eips
+     * affiche correctement sur la Kindle. Pas de dépendance à zlib.
+     */
+    public class GrayPng : GLib.Object {
+        static uint32[] table = null;
+
+        static uint32 crc (uint8[] b, int start, int len) {
+            if (table == null) {
+                table = new uint32[256];
+                for (uint32 n = 0; n < 256; n++) {
+                    uint32 c = n;
+                    for (int k = 0; k < 8; k++)
+                        c = ((c & 1) != 0) ? (0xEDB88320U ^ (c >> 1)) : (c >> 1);
+                    table[n] = c;
+                }
+            }
+            uint32 c = 0xFFFFFFFFU;
+            for (int i = start; i < start + len; i++)
+                c = table[(c ^ b[i]) & 0xFF] ^ (c >> 8);
+            return c ^ 0xFFFFFFFFU;
+        }
+
+        static void put32 (uint8[] b, int pos, uint32 v) {
+            b[pos] = (uint8) (v >> 24);
+            b[pos + 1] = (uint8) (v >> 16);
+            b[pos + 2] = (uint8) (v >> 8);
+            b[pos + 3] = (uint8) v;
+        }
+
+        public static void save (Gdk.Pixbuf pb, string path) throws Error {
+            int w = pb.get_width ();
+            int h = pb.get_height ();
+            int rs = pb.get_rowstride ();
+            int nch = pb.get_n_channels ();
+            unowned uint8[] px = pb.get_pixels ();
+
+            // Données brutes : un octet de filtre (0) puis une ligne de gris.
+            int raw_len = h * (w + 1);
+            var raw = new uint8[raw_len];
+            for (int y = 0; y < h; y++) {
+                int o = y * (w + 1);
+                raw[o] = 0;
+                for (int x = 0; x < w; x++) {
+                    int q = y * rs + x * nch;
+                    raw[o + 1 + x] = (uint8) ((px[q] * 30 + px[q + 1] * 59 + px[q + 2] * 11) / 100);
+                }
+            }
+
+            // Flux zlib en blocs stored, puis Adler-32.
+            int nblocks = (raw_len + 65534) / 65535;
+            int z_len = 2 + raw_len + 5 * nblocks + 4;
+            var z = new uint8[z_len];
+            z[0] = 0x78;
+            z[1] = 0x01;
+            int zp = 2;
+            int rp = 0;
+            while (rp < raw_len) {
+                int n = int.min (65535, raw_len - rp);
+                bool last = rp + n >= raw_len;
+                z[zp++] = last ? 1 : 0;
+                z[zp++] = (uint8) (n & 0xFF);
+                z[zp++] = (uint8) ((n >> 8) & 0xFF);
+                z[zp++] = (uint8) (~n & 0xFF);
+                z[zp++] = (uint8) ((~n >> 8) & 0xFF);
+                for (int i = 0; i < n; i++) z[zp++] = raw[rp + i];
+                rp += n;
+            }
+            uint32 a = 1;
+            uint32 b2 = 0;
+            for (int i = 0; i < raw_len; i++) {
+                a = (a + raw[i]) % 65521;
+                b2 = (b2 + a) % 65521;
+            }
+            put32 (z, zp, (b2 << 16) | a);
+
+            // Fichier PNG : signature, IHDR, IDAT, IEND.
+            int total = 8 + 25 + (12 + z_len) + 12;
+            var png = new uint8[total];
+            uint8[] sig = { 137, 80, 78, 71, 13, 10, 26, 10 };
+            for (int i = 0; i < 8; i++) png[i] = sig[i];
+
+            int p = 8;
+            put32 (png, p, 13);
+            png[p + 4] = 'I'; png[p + 5] = 'H'; png[p + 6] = 'D'; png[p + 7] = 'R';
+            put32 (png, p + 8, (uint32) w);
+            put32 (png, p + 12, (uint32) h);
+            png[p + 16] = 8;   // profondeur
+            png[p + 17] = 0;   // niveaux de gris
+            png[p + 18] = 0;
+            png[p + 19] = 0;
+            png[p + 20] = 0;
+            put32 (png, p + 21, crc (png, p + 4, 17));
+            p += 25;
+
+            put32 (png, p, (uint32) z_len);
+            png[p + 4] = 'I'; png[p + 5] = 'D'; png[p + 6] = 'A'; png[p + 7] = 'T';
+            for (int i = 0; i < z_len; i++) png[p + 8 + i] = z[i];
+            put32 (png, p + 8 + z_len, crc (png, p + 4, 4 + z_len));
+            p += 12 + z_len;
+
+            put32 (png, p, 0);
+            png[p + 4] = 'I'; png[p + 5] = 'E'; png[p + 6] = 'N'; png[p + 7] = 'D';
+            put32 (png, p + 8, crc (png, p + 4, 4));
+
+            var f = FileStream.open (path, "wb");
+            if (f == null) throw new IOError.FAILED ("ouverture impossible : " + path);
+            f.write (png);
         }
     }
 
