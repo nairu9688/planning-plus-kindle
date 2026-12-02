@@ -16,7 +16,13 @@
       var id = ++seq;
       pending[id] = cb || function () {};
       if (Bridge.isNative) {
-        var url = "pp://" + cmd + "?id=" + id + "&a=" + encodeURIComponent(JSON.stringify(args || {}));
+        // Arguments à plat (le natif ne lit pas de JSON) : objets et tableaux passent en texte JSON.
+        var url = "pp://" + cmd + "?id=" + id, a = args || {};
+        for (var k in a) {
+          if (!a.hasOwnProperty(k) || a[k] == null) continue;
+          var v = typeof a[k] === "object" ? JSON.stringify(a[k]) : String(a[k]);
+          url += "&" + k + "=" + encodeURIComponent(v);
+        }
         // Un iframe caché évite de « naviguer » la page elle-même sur les vieux WebKit.
         var f = document.createElement("iframe");
         f.style.display = "none";
@@ -33,7 +39,12 @@
       var cb = pending[id];
       delete pending[id];
       if (typeof payload === "string") payload = JSON.parse(payload);
-      if (cb) cb(payload.error || null, payload.result);
+      var r = payload.result;
+      // Réponse HTTP du natif : texte brut, lu ici.
+      if (r && r.text != null && r.json === undefined) {
+        try { r.json = JSON.parse(r.text); } catch (e) { r.json = null; }
+      }
+      if (cb) cb(payload.error || null, r);
     },
 
     on: function (name, fn) { (listeners[name] = listeners[name] || []).push(fn); },

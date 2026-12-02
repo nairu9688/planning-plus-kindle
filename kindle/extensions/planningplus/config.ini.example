@@ -1,4 +1,4 @@
-# Copier en config.ini (même dossier) et remplir. Ce fichier n'est jamais lu par la page web :
+# config.ini : seule la ligne token est à remplir. Ce fichier n'est jamais lu par la page web :
 # le jeton reste côté natif.
 [planningplus]
 # URL de l'app Planning+ (sans / final)

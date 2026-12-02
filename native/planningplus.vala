@@ -3,17 +3,17 @@
  * Une fenêtre GTK2 plein écran avec un WebKitWebView qui affiche ui/index.html,
  * sur le modèle de RAnki (crazy-electron/ranki, même pile Vala + GTK2 + WebKitGTK 1).
  *
- * Pont JS → natif : la page charge « pp://commande?id=N&a=<json> » dans un iframe ;
+ * Contraintes du firmware Kindle (vérifiées sur le rootfs 5.16.3, cible kindlehf) :
+ *   - GLib 2.29 : pas de GLib.Unix.signal_add (2.30) → signaux POSIX + drapeaux relevés par un Timeout ;
+ *   - pas de json-glib : le natif ne lit jamais de JSON. Les arguments arrivent à plat dans l'URL,
+ *     les réponses HTTP repartent en texte brut et c'est la page qui les lit.
+ *
+ * Pont JS → natif : la page charge « pp://commande?id=N&cle=valeur… » dans un iframe ;
  * on intercepte la navigation, on exécute la commande et on répond par
- * PPBridge.reply(N, {error, result}).
- * Natif → JS : PPBridge.emit("wake" | "sleep" | "network", …).
+ * PPBridge.reply(N, {error, result}).  Natif → JS : PPBridge.emit("wake" | "sleep", …).
  *
  * Signaux envoyés par le service ppd.sh (événements lipc de la Kindle) :
- *   SIGUSR1 = réveil (sortie de l'écran de veille) → retour sur l'accueil Planning+
- *   SIGUSR2 = mise en veille → dessiner l'écran de veille et l'enregistrer en PNG
- *
- * NON COMPILÉ À CE STADE : à construire avec la chaîne kindlehf (voir docs/BUILD.md)
- * et à valider sur l'appareil.
+ *   SIGUSR1 = réveil → retour sur l'accueil ;  SIGUSR2 = mise en veille → dessiner la veille et la capturer.
  */
 using Gtk;
 using GLib;
@@ -25,12 +25,18 @@ namespace PlanningPlus {
     const string SLEEP_PNG = "/mnt/us/planningplus/sleep.png";
     const string[] STORE_KEYS = { "cache", "queue", "focus", "prefs" };
 
+    // Drapeaux posés par les gestionnaires de signaux (rien d'autre n'y est autorisé).
+    static int got_usr1 = 0;
+    static int got_usr2 = 0;
+    static int got_term = 0;
+
     public class App : Window {
 
-        private WebKit.WebView web;
-        private KeyFile cfg = new KeyFile ();
-        private string ext_dir;
-        private Soup.SessionSync http;
+        // Champs non privés : un champ privé ferait générer g_type_add_instance_private (GLib 2.38).
+        internal WebKit.WebView web;
+        internal KeyFile cfg = new KeyFile ();
+        internal string ext_dir;
+        internal Soup.SessionSync http;
 
         public App (string ext_dir) throws Error {
             this.ext_dir = ext_dir;
@@ -44,7 +50,7 @@ namespace PlanningPlus {
 
             http = new Soup.SessionSync ();
             http.timeout = 20;
-            http.user_agent = "PlanningPlusKindle/0.1";
+            http.user_agent = "PlanningPlusKindle/0.2";
 
             web = new WebKit.WebView ();
             var s = web.get_settings ();
@@ -73,108 +79,99 @@ namespace PlanningPlus {
             web.load_uri ("file://" + Path.build_filename (ext_dir, "ui", "index.html"));
             show_all ();
 
-            GLib.Unix.signal_add (Posix.SIGUSR1, () => { on_wake (); return true; });
-            GLib.Unix.signal_add (Posix.SIGUSR2, () => { emit ("sleep", "null"); return true; });
-            GLib.Unix.signal_add (Posix.SIGTERM, () => { destroy (); return false; });
+            Posix.signal (Posix.SIGUSR1, (sig) => { got_usr1 = 1; });
+            Posix.signal (Posix.SIGUSR2, (sig) => { got_usr2 = 1; });
+            Posix.signal (Posix.SIGTERM, (sig) => { got_term = 1; });
+            GLib.Timeout.add (150, () => {
+                if (got_term == 1) { destroy (); return false; }
+                if (got_usr1 == 1) { got_usr1 = 0; present (); emit ("wake"); }
+                if (got_usr2 == 1) { got_usr2 = 0; emit ("sleep"); }
+                return true;
+            });
         }
 
         // ---------- Pont ----------
 
         private void handle (string uri) {
-            // pp://cmd?id=N&a=<json>
+            // pp://cmd?id=N&cle=valeur (valeurs encodées comme une URL)
             var rest = uri.substring (5);
             var q = rest.index_of ("?");
             var cmd = q < 0 ? rest : rest.substring (0, q);
-            string id = "0", args = "{}";
+            var a = new HashTable<string, string> (str_hash, str_equal);
             if (q >= 0) {
                 foreach (var part in rest.substring (q + 1).split ("&")) {
                     var kv = part.split ("=", 2);
-                    if (kv.length != 2) continue;
-                    if (kv[0] == "id") id = kv[1];
-                    if (kv[0] == "a") args = Uri.unescape_string (kv[1]) ?? "{}";
+                    if (kv.length == 2) a.insert (kv[0], Uri.unescape_string (kv[1]) ?? "");
                 }
             }
-            Json.Object a;
-            try {
-                var p = new Json.Parser ();
-                p.load_from_data (args);
-                a = p.get_root ().get_object ();
-            } catch (Error e) {
-                reply (id, "\"arguments invalides\"", "null");
-                return;
-            }
-            dispatch.begin (cmd, id, a);
+            dispatch (cmd, a.lookup ("id") ?? "0", a);
         }
 
-        private async void dispatch (string cmd, string id, Json.Object a) {
+        private void dispatch (string cmd, string id, HashTable<string, string> a) {
             try {
                 switch (cmd) {
-                    case "http":         reply (id, "null", yield do_http (a)); break;
-                    case "store.get":    reply (id, "null", store_get (a.get_string_member ("key"))); break;
-                    case "store.set":    store_set (a.get_string_member ("key"), a.get_member ("value")); reply (id, "null", "true"); break;
-                    case "device.status": reply (id, "null", device_status ()); break;
-                    case "config":       reply (id, "null", public_config ()); break;
-                    case "app.launch":   launch (a.get_string_member ("id")); reply (id, "null", "true"); break;
-                    case "app.exit":     reply (id, "null", "true"); go_home (); break;
-                    case "screen.refresh": sh ("fbink -q -s -f"); reply (id, "null", "true"); break;
-                    case "keyboard.show": lipc_set ("com.lab126.keyboard", "open", APP_ID + ":abc:1"); reply (id, "null", "true"); break;
-                    case "keyboard.hide": lipc_set ("com.lab126.keyboard", "close", APP_ID); reply (id, "null", "true"); break;
-                    case "sleep.ready":  snapshot (); reply (id, "null", "true"); break;
-                    case "autostart.set": sh (Path.build_filename (ext_dir, "bin", "autostart.sh") + (a.get_boolean_member ("on") ? " on" : " off")); reply (id, "null", "true"); break;
-                    default:             reply (id, "\"commande inconnue : " + cmd + "\"", "null"); break;
+                    case "http":          do_http (id, a); break;
+                    case "store.get":     reply (id, null, store_get (arg (a, "key"))); break;
+                    case "store.set":     store_set (arg (a, "key"), arg (a, "value")); reply (id, null, "true"); break;
+                    case "device.status": reply (id, null, device_status ()); break;
+                    case "config":        reply (id, null, public_config ()); break;
+                    case "app.launch":    launch (arg (a, "id")); reply (id, null, "true"); break;
+                    case "app.exit":      reply (id, null, "true"); go_home (); break;
+                    case "screen.refresh": sh ("fbink -q -s -f"); reply (id, null, "true"); break;
+                    case "keyboard.show": lipc_set ("com.lab126.keyboard", "open", APP_ID + ":abc:1"); reply (id, null, "true"); break;
+                    case "keyboard.hide": lipc_set ("com.lab126.keyboard", "close", APP_ID); reply (id, null, "true"); break;
+                    case "sleep.ready":   snapshot (); reply (id, null, "true"); break;
+                    case "autostart.set": sh (Path.build_filename (ext_dir, "bin", "autostart.sh") + (arg (a, "on") == "true" ? " on" : " off")); reply (id, null, "true"); break;
+                    default:              reply (id, "commande inconnue : " + cmd, "null"); break;
                 }
             } catch (Error e) {
-                reply (id, json_string (e.message), "null");
+                reply (id, e.message, "null");
             }
         }
 
-        private void reply (string id, string error_json, string result_json) {
-            web.execute_script (@"PPBridge.reply($id, {\"error\": $error_json, \"result\": $result_json});");
+        private static string arg (HashTable<string, string> a, string k) throws Error {
+            var v = a.lookup (k);
+            if (v == null) throw new IOError.INVALID_ARGUMENT ("argument manquant : " + k);
+            return v;
         }
 
-        private void emit (string name, string data_json) {
-            web.execute_script (@"PPBridge.emit(\"$name\", $data_json);");
+        /** error : message en clair (ou null) ; result_json : du JSON déjà valide. */
+        private void reply (string id, string? error, string result_json) {
+            var err = error == null ? "null" : json_str (error);
+            web.execute_script (@"PPBridge.reply($(int.parse (id)), {\"error\": $err, \"result\": $result_json});");
+        }
+
+        private void emit (string name) {
+            web.execute_script (@"PPBridge.emit(\"$name\", null);");
         }
 
         // ---------- Réseau ----------
 
-        /** GET/POST vers l'API Planning+ (chemin relatif, jeton ajouté ici) ou vers une URL publique (météo). */
-        private async string do_http (Json.Object a) throws Error {
-            var method = a.has_member ("method") ? a.get_string_member ("method") : "GET";
+        /**
+         * GET/POST vers l'API Planning+ (chemin relatif, jeton ajouté ici) ou vers la météo Open-Meteo.
+         * Pas d'async Vala (GTask = GLib 2.36) : un fil classique, puis retour dans la boucle GTK par Idle.
+         */
+        private void do_http (string id, HashTable<string, string> a) throws Error {
+            var method = a.lookup ("method") ?? "GET";
             string url;
-            bool planning = false;
-            if (a.has_member ("url")) {
-                url = a.get_string_member ("url");
-                if (!url.has_prefix ("https://api.open-meteo.com/")) throw new IOError.PERMISSION_DENIED ("hôte non autorisé");
+            string? token = null;
+            var u = a.lookup ("url");
+            if (u != null) {
+                if (!u.has_prefix ("https://api.open-meteo.com/")) throw new IOError.PERMISSION_DENIED ("hôte non autorisé");
+                url = u;
             } else {
-                url = cfg.get_string ("planningplus", "api_base").chomp () + a.get_string_member ("path");
-                planning = true;
+                var path = arg (a, "path");
+                if (!path.has_prefix ("/api/v1/")) throw new IOError.PERMISSION_DENIED ("chemin non autorisé");
+                url = cfg.get_string ("planningplus", "api_base").strip () + path;
+                token = cfg.get_string ("planningplus", "token").strip ();
             }
-            string? body = null;
-            if (a.has_member ("body") && !a.get_null_member ("body")) {
-                var gen = new Json.Generator ();
-                gen.set_root (a.get_member ("body"));
-                body = gen.to_data (null);
-            }
-            var token = planning ? cfg.get_string ("planningplus", "token").chomp () : null;
+            var job = new HttpJob (this, id, method, url, token, a.lookup ("body"));
+            job.start ();
+        }
 
-            uint status = 0;
-            string text = "";
-            // Requête bloquante dans un fil, pour ne pas figer l'interface.
-            SourceFunc cb = do_http.callback;
-            new Thread<void*> ("http", () => {
-                var msg = new Soup.Message (method, url);
-                if (token != null) msg.request_headers.append ("Authorization", "Bearer " + token);
-                if (body != null) msg.set_request ("application/json", Soup.MemoryUse.COPY, body.data);
-                status = http.send_message (msg);
-                text = (string) msg.response_body.flatten ().data;
-                GLib.Idle.add ((owned) cb);
-                return null;
-            });
-            yield;
-            if (status < 100) throw new IOError.NETWORK_UNREACHABLE ("hors ligne");
-            var json = text.strip ().length > 0 && (text.strip ()[0] == '{' || text.strip ()[0] == '[') ? text : "null";
-            return @"{\"status\": $status, \"json\": $json}";
+        internal void http_done (HttpJob job) {
+            if (job.status < 100) reply (job.id, "hors ligne", "null");
+            else reply (job.id, null, @"{\"status\": $(job.status), \"text\": $(json_str (job.text))}");
         }
 
         // ---------- Stockage (hors ligne) ----------
@@ -184,20 +181,20 @@ namespace PlanningPlus {
             return Path.build_filename (DATA_DIR, key + ".json");
         }
 
+        /** Le fichier contient du JSON écrit par la page : renvoyé tel quel. */
         private string store_get (string key) throws Error {
             string data;
             var path = store_path (key);
             if (!FileUtils.test (path, FileTest.EXISTS)) return "null";
             FileUtils.get_contents (path, out data);
-            return data.strip ().length > 0 ? data : "null";
+            data = data.strip ();
+            return data.length > 0 ? data : "null";
         }
 
-        private void store_set (string key, Json.Node value) throws Error {
-            var gen = new Json.Generator ();
-            gen.set_root (value);
+        private void store_set (string key, string json) throws Error {
             var path = store_path (key);
             // Écriture atomique : un fichier temporaire puis renommage (coupure de batterie).
-            FileUtils.set_contents (path + ".tmp", gen.to_data (null));
+            FileUtils.set_contents (path + ".tmp", json);
             FileUtils.rename (path + ".tmp", path);
         }
 
@@ -212,30 +209,24 @@ namespace PlanningPlus {
 
         /** Ce que la page a le droit de voir de la config (jamais le jeton). */
         private string public_config () throws Error {
-            var b = new Json.Builder ();
-            b.begin_object ();
-            b.set_member_name ("lat").add_double_value (cfg.get_double ("planningplus", "lat"));
-            b.set_member_name ("lon").add_double_value (cfg.get_double ("planningplus", "lon"));
-            b.set_member_name ("city").add_string_value (cfg.get_string ("planningplus", "city"));
-            b.set_member_name ("apps").begin_array ();
+            var sb = new StringBuilder ("{");
+            sb.append (@"\"lat\": $(num (cfg.get_double ("planningplus", "lat"))), ");
+            sb.append (@"\"lon\": $(num (cfg.get_double ("planningplus", "lon"))), ");
+            sb.append (@"\"city\": $(json_str (cfg.get_string ("planningplus", "city"))), ");
+            sb.append ("\"apps\": [");
             if (cfg.has_group ("apps")) {
+                bool first = true;
                 foreach (var k in cfg.get_keys ("apps")) {
                     // nom | sous-titre | icône | commande
                     var f = cfg.get_string ("apps", k).split ("|");
                     if (f.length < 4) continue;
-                    b.begin_object ();
-                    b.set_member_name ("id").add_string_value (k);
-                    b.set_member_name ("name").add_string_value (f[0].strip ());
-                    b.set_member_name ("sub").add_string_value (f[1].strip ());
-                    b.set_member_name ("icon").add_string_value (f[2].strip ());
-                    b.end_object ();
+                    if (!first) sb.append (", ");
+                    first = false;
+                    sb.append (@"{\"id\": $(json_str (k)), \"name\": $(json_str (f[0].strip ())), \"sub\": $(json_str (f[1].strip ())), \"icon\": $(json_str (f[2].strip ()))}");
                 }
             }
-            b.end_array ();
-            b.end_object ();
-            var g = new Json.Generator ();
-            g.set_root (b.get_root ());
-            return g.to_data (null);
+            sb.append ("]}");
+            return sb.str;
         }
 
         private void launch (string id) throws Error {
@@ -249,11 +240,6 @@ namespace PlanningPlus {
             destroy ();
         }
 
-        private void on_wake () {
-            present ();
-            emit ("wake", "null");
-        }
-
         /** Capture la fenêtre (écran de veille déjà dessiné par la page) en PNG pour ppd.sh. */
         private void snapshot () {
             var w = get_window ();
@@ -261,6 +247,7 @@ namespace PlanningPlus {
             int width, height;
             w.get_size (out width, out height);
             var pb = Gdk.pixbuf_get_from_drawable (null, w, null, 0, 0, 0, 0, width, height);
+            if (pb == null) return;
             try {
                 pb.save (SLEEP_PNG + ".tmp", "png");
                 FileUtils.rename (SLEEP_PNG + ".tmp", SLEEP_PNG);
@@ -285,12 +272,70 @@ namespace PlanningPlus {
             sh ("lipc-set-prop " + service + " " + prop + " " + Shell.quote (val));
         }
 
-        private static string json_string (string s) {
-            var n = new Json.Node (Json.NodeType.VALUE);
-            n.set_string (s);
-            var g = new Json.Generator ();
-            g.set_root (n);
-            return g.to_data (null);
+        private static string num (double d) {
+            // Point décimal quelle que soit la locale.
+            var buf = new char[double.DTOSTR_BUF_SIZE];
+            return d.to_str (buf);
+        }
+
+        /** Chaîne → littéral JSON (guillemets, antislash, caractères de contrôle). */
+        public static string json_str (string s) {
+            var sb = new StringBuilder ("\"");
+            unowned uint8[] bytes = s.data;
+            for (int i = 0; i < bytes.length; i++) {
+                uint8 c = bytes[i];
+                if (c == '"') sb.append ("\\\"");
+                else if (c == '\\') sb.append ("\\\\");
+                else if (c == '\n') sb.append ("\\n");
+                else if (c == '\r') sb.append ("\\r");
+                else if (c == '\t') sb.append ("\\t");
+                else if (c < 0x20) sb.append_printf ("\\u%04x", c);
+                else sb.append_c ((char) c);
+            }
+            sb.append ("\"");
+            return sb.str;
+        }
+    }
+
+    /** Une requête HTTP exécutée dans un fil (g_thread_create, disponible en GLib 2.29). */
+    public class HttpJob : GLib.Object {
+        public App app;
+        public string id;
+        public string method;
+        public string url;
+        public string? token;
+        public string? body;
+        public uint status = 0;
+        public string text = "";
+
+        public HttpJob (App app, string id, string method, string url, string? token, string? body) {
+            this.app = app; this.id = id; this.method = method; this.url = url; this.token = token; this.body = body;
+        }
+
+        public void start () {
+            this.ref ();    // gardé en vie jusqu'au retour dans la boucle GTK
+            try {
+                Thread.create<void*> (run, false);
+            } catch (ThreadError e) {
+                text = e.message;
+                finish ();
+            }
+        }
+
+        private void* run () {
+            var msg = new Soup.Message (method, url);
+            if (token != null) msg.request_headers.append ("Authorization", "Bearer " + token);
+            if (body != null) msg.set_request ("application/json", Soup.MemoryUse.COPY, body.data);
+            status = app.http.send_message (msg);
+            var buf = msg.response_body.flatten ();
+            text = buf.length > 0 ? (string) buf.data : "";
+            GLib.Idle.add (() => { finish (); return false; });
+            return null;
+        }
+
+        private void finish () {
+            app.http_done (this);
+            this.unref ();
         }
     }
 

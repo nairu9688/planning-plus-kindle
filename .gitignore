@@ -4,3 +4,4 @@ dist/
 kindle/extensions/planningplus/config.ini
 kindle/extensions/planningplus/bin/planningplus
 kindle/extensions/planningplus/bin/fbink
+.kindle-build/
