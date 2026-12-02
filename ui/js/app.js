@@ -643,7 +643,8 @@
     var pd = L.pageDays(d.days, t, off, 3);
     h += '<div class="ls-sch">' + schedule(pd.days, { w: 520, h: 430, size: "lg", nowLine: !off, badges: L.dayBadges(d), range: L.hourRange(pd.days) }) + "</div>";
 
-    // Colonne droite
+    // Colonne droite : une seule boîte, les blocs s'empilent (pas de positions absolues par bloc)
+    h += '<div class="ls-col">';
     if (S.focus) {
       h += '<div class="ls-band"><div class="l1">Session en cours</div><div class="l2">' + esc(S.focus.label) + '</div><div class="l3">' + L.timerLabel(t - S.focus.startedAt) + " · depuis " + clock(S.focus.startedAt) + "</div></div>";
     } else {
@@ -658,8 +659,9 @@
     for (var i = 0; i < soon.length; i++) h += '<div class="s">' + esc(short(soon[i].title, 24)) + "</div>";
     h += "</div>";
     var notes = d.notes || [];
-    if (notes.length) h += '<div class="ls-pi1">' + postit(notes[0], 0, 96) + "</div>";
-    if (notes.length > 1) h += '<div class="ls-pi2">' + postit(notes[1], 1, 96) + "</div>";
+    if (notes.length) h += postit(notes[0], 0, 96);
+    if (notes.length > 1) h += postit(notes[1], 1, 96);
+    h += "</div>";
     h += '<div class="ls-foot"><div>Planning+ · mis à jour à ' + clock(t) + '</div><div class="r">Réveille la Kindle pour ouvrir</div></div>';
     return h + "</div>";
   }

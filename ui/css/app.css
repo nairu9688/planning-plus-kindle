@@ -523,3 +523,7 @@ svg { display: inline-block; }
 
 /* Écart entre la rangée du haut et les blocs du dessous */
 .land .ls-card.ink, .land .ls-card { margin: 0; }
+/* Veille paysage : colonne de droite en flux (band, à rendre, post-its) */
+.ls-col { position: absolute; left: 572px; top: 22px; width: 222px; }
+.ls-col .ls-band, .ls-col .ls-due { position: relative; left: auto; top: auto; margin: 0 0 12px 0; width: auto; }
+.ls-col .pi { height: 96px; font-size: 22px; margin: 0 0 12px 0; }
