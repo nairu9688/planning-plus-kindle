@@ -11,6 +11,7 @@
 @font-face { font-family: "Inter"; font-weight: 600; src: url("../fonts/Inter-SemiBold.otf"); }
 @font-face { font-family: "Inter"; font-weight: 700; src: url("../fonts/Inter-Bold.otf"); }
 @font-face { font-family: "Inter Display"; font-weight: 700; src: url("../fonts/InterDisplay-Bold.otf"); }
+@font-face { font-family: "Caveat"; font-weight: 600; src: url("../fonts/Caveat-SemiBold.ttf"); }
 
 * { margin: 0; padding: 0; -webkit-box-sizing: border-box; box-sizing: border-box; }
 html, body { background: #fff; color: #1c1c1e; overflow: hidden; }
@@ -252,3 +253,151 @@ svg { display: inline-block; }
 /* Saisie facultative : le clavier Kindle occupe le bas de l'écran, la feuille se place en haut. */
 .sheet { position: absolute; left: 16px; right: 16px; top: 90px; background: #fff; border: 2px solid #000; border-radius: 20px; padding: 16px; }
 .field { display: block; width: 100%; margin-top: 8px; font-family: "Inter", sans-serif; font-size: 18px; padding: 12px 14px; border: 1.5px solid #1c1c1e; border-radius: 12px; background: #fff; color: #000; -webkit-appearance: none; }
+
+/* ================= v2 : accueil compact, planning en blocs, post-its ================= */
+
+/* Accueil */
+.head-home { padding-top: 6px; padding-bottom: 10px; }
+.title-home { font-family: "Inter Display", "Inter", sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: #000; }
+.head-home .sub { margin-top: 4px; font-size: 14px; }
+.bar.thin { height: 4px; margin-top: 7px; border-radius: 2px; }
+.bar.thin i { height: 4px; border-radius: 2px; }
+
+/* Maintenant · ensuite · ce soir */
+.trio { display: table; width: 100%; table-layout: fixed; background: #f2f2f7; border-radius: 16px; margin-bottom: 10px; }
+.trio .c { display: table-cell; vertical-align: top; padding: 11px 12px 10px 14px; height: 72px; border-left: 1.5px solid #fff; }
+.trio .c:first-child { border-left: 0; border-radius: 16px 0 0 16px; }
+.trio .c:last-child { border-radius: 0 16px 16px 0; }
+.trio .c.ink { background: #000; color: #fff; }
+.trio .c.ink .eyebrow, .trio .c.ink .m { color: #aeaeb2; }
+.trio .eyebrow { font-size: 10px; }
+.trio .t { font-size: 17px; font-weight: 700; color: inherit; letter-spacing: -0.01em; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trio .m { font-size: 12px; color: #6e6e73; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* DS + khôlle sur une ligne */
+.duo { display: table; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin-bottom: 10px; }
+.duo .c { display: table-cell; vertical-align: middle; height: 64px; border-radius: 16px; border: 1.5px solid #d1d1d6; padding: 8px 12px; }
+.duo .c + .c { border-left-width: 1.5px; }
+.duo .c.ink { background: #000; color: #fff; border-color: #000; }
+.duo .c.ink .eyebrow { color: #aeaeb2; }
+.duo .c.ink .bar { background: #48484a; }
+.duo .c.ink .bar i { background: #fff; }
+.duo .n { float: left; width: 62px; font-family: "Inter Display", "Inter", sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 46px; }
+.duo .n small { font-family: "Inter", sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0; margin-left: 2px; }
+.duo .x { margin-left: 64px; }
+.duo .eyebrow { font-size: 10px; }
+.duo .t { font-size: 15px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duo .m { font-size: 12px; color: #3a3a3c; margin-top: 1px; }
+.duo-gap { display: table-cell; width: 10px; }
+
+/* Planning en blocs */
+.sch { position: relative; }
+.sch-dh { position: absolute; top: 0; padding: 0 0 0 5px; font-size: 12px; font-weight: 700; color: #6e6e73; white-space: nowrap; overflow: hidden; }
+.sch-dh.today { color: #000; }
+.sch-md .sch-dh, .sch-lg .sch-dh { font-size: 14px; }
+.sch-hr { position: absolute; right: 0; height: 1px; background: #e5e5ea; }
+.sch-hr span { position: absolute; left: -26px; top: -6px; width: 22px; text-align: right; font-size: 9px; font-weight: 600; color: #8e8e93; }
+.sch-md .sch-hr span, .sch-lg .sch-hr span { left: -30px; width: 26px; font-size: 10px; }
+.sch-ev { position: absolute; overflow: hidden; background: #f2f2f7; border-left: 3px solid #3a3a3c; border-radius: 5px; padding: 2px 4px; font-size: 10px; font-weight: 700; line-height: 1.15; color: #000; white-space: nowrap; }
+.sch-md .sch-ev { font-size: 11px; padding: 3px 6px; border-radius: 7px; border-left-width: 4px; white-space: normal; }
+.sch-lg .sch-ev { font-size: 12px; padding: 4px 7px; border-radius: 8px; border-left-width: 4px; white-space: normal; background: #ededf2; }
+.sch-ev b { display: block; font-weight: 700; }
+.sch-ev .tm { display: block; font-weight: 500; color: #3a3a3c; margin-top: 1px; }
+.sch-ev.kh { background: #000; color: #fff; border-left-color: #000; }
+.sch-ev.kh .tm { color: #d1d1d6; }
+.sch-ev.dsb { background: #fff; border: 2px solid #000; border-left-width: 6px; }
+.sch-ev.ses { background: #fff; border: 1.5px dashed #6e6e73; }
+.sch-now { position: absolute; height: 2px; background: #000; }
+.sch-now:before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: #000; }
+
+/* Pastilles */
+.bdg { display: inline-block; min-width: 17px; height: 17px; line-height: 17px; padding: 0 4px; border-radius: 9px; background: #000; color: #fff; font-size: 10px; font-weight: 700; text-align: center; margin-left: 5px; vertical-align: 1px; }
+.bdg-ds { display: inline-block; height: 17px; line-height: 13px; padding: 0 4px; border-radius: 5px; border: 2px solid #000; color: #000; font-size: 9px; font-weight: 800; margin-left: 4px; vertical-align: 1px; }
+.sch-sm .bdg { min-width: 15px; height: 15px; line-height: 15px; font-size: 9px; }
+
+/* Mini planning de l'accueil */
+.mini-sch { padding: 10px 12px 8px 12px; margin-bottom: 10px; background: #fff; border: 1.5px solid #d1d1d6; }
+.mini-sch .card-h { margin-bottom: 4px; }
+
+/* Post-its */
+.pis { position: relative; height: 160px; padding: 2px 4px 0 2px; }
+.pi { position: relative; margin-bottom: 10px; padding: 10px 12px 8px 12px; font-family: "Caveat", "Inter", cursive; font-size: 21px; font-weight: 600; line-height: 1.05; color: #111; background: #f0f0f0; border-radius: 3px 3px 14px 3px; overflow: hidden; -webkit-box-shadow: 0 2px 0 #d1d1d6; box-shadow: 0 2px 0 #d1d1d6; }
+.pi.t1 { background: #f2f2f2; }
+.pi.t2 { background: #e6e6e6; }
+.pi.t3 { background: #ececec; }
+.pi.t4 { background: #e9e9e9; }
+.pi:after { content: ""; position: absolute; right: 0; bottom: 0; border-style: solid; border-width: 0 0 14px 14px; border-color: transparent transparent #c7c7cc transparent; }
+.tilt-l { -webkit-transform: rotate(-1.2deg); transform: rotate(-1.2deg); }
+.tilt-r { -webkit-transform: rotate(1deg); transform: rotate(1deg); }
+.pin { position: absolute; left: 50%; top: 3px; width: 8px; height: 8px; margin-left: -4px; border-radius: 4px; background: #000; }
+.pi-more { font-size: 12px; font-weight: 600; color: #6e6e73; padding-left: 4px; }
+.card.due { height: 160px; margin-bottom: 0; padding: 10px 14px; }
+.card.due .list .it { padding: 5px 0; }
+
+/* Agenda */
+.ag-nav { display: table; width: 100%; margin: 0 0 10px 0; }
+.ag-nav > div { display: table-cell; vertical-align: middle; }
+.ag-nav .arrow { width: 54px; height: 40px; text-align: center; font-size: 26px; font-weight: 500; border: 1.5px solid #1c1c1e; border-radius: 12px; }
+.ag-nav .arrow.off { border-color: #d1d1d6; color: #c7c7cc; }
+.ag-nav .lbl { text-align: center; font-size: 16px; font-weight: 700; }
+.ag-nav .hint { text-align: right; font-size: 12px; }
+.seg-sm { width: 110px; display: inline-table; padding: 2px; border-radius: 10px; }
+.seg-sm > div { font-size: 13px; padding: 5px 0; border-radius: 8px; }
+.ag-legend { margin-top: 10px; font-size: 11px; font-weight: 600; color: #6e6e73; }
+.ag-legend .lg { display: inline-block; width: 16px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; background: #f2f2f7; border-left: 3px solid #3a3a3c; }
+.ag-legend .lg:first-child { margin-left: 0; }
+.ag-legend .lg.kh { background: #000; border-color: #000; }
+.ag-legend .lg.dsb { background: #fff; border: 2px solid #000; }
+.ag-legend .lg.ses { background: #fff; border: 1.5px dashed #6e6e73; }
+.ag-legend .bdg { margin: 0 4px 0 10px; }
+
+/* Semaine horizontale */
+.wk { position: relative; }
+.wk-hr { position: absolute; top: 0; bottom: 0; width: 1px; background: #e5e5ea; }
+.wk-hr span { position: absolute; top: 0; left: -10px; width: 20px; text-align: center; font-size: 10px; font-weight: 600; color: #8e8e93; }
+.wk-row { position: absolute; left: 0; right: 0; border-top: 1px solid #d1d1d6; }
+.wk-row.today { background: #f7f7f9; }
+.wk-d { position: absolute; left: 0; top: 0; bottom: 0; width: 80px; padding: 8px 0 0 2px; font-size: 13px; color: #3a3a3c; }
+.wk-d b { display: block; font-weight: 700; color: #000; margin-bottom: 3px; }
+.wk-d .bdg { margin-left: 0; margin-right: 3px; }
+.wk-ev { position: absolute; overflow: hidden; background: #e5e5ea; border-radius: 6px; padding: 3px 3px 0 4px; font-size: 10px; font-weight: 700; color: #000; line-height: 1.1; white-space: nowrap; border-top: 3px solid #3a3a3c; }
+.wk-ev.kh { background: #000; color: #fff; border-top-color: #000; }
+.wk-ev.dsb { background: #fff; border: 2px solid #000; border-top-width: 5px; }
+.wk-ev.ses { background: #fff; border: 1.5px dashed #6e6e73; }
+.wk-now { position: absolute; width: 2px; background: #000; }
+
+/* Ce soir */
+.list.big .it { padding: 11px 0; }
+.list.big .tx { font-size: 16px; }
+
+/* Veille v2 */
+.sleep { padding: 30px 30px 0 30px; }
+.sl-top { display: table; width: 100%; }
+.sl-top > div { display: table-cell; vertical-align: bottom; }
+.sleep .date { font-size: 40px; }
+.sl-wx { text-align: right; width: 190px; }
+.sl-wx b { display: block; font-family: "Inter Display", "Inter", sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: #000; }
+.sl-wx span { display: block; font-size: 13px; color: #3a3a3c; font-weight: 500; margin-top: 2px; }
+.sl-band { display: table; width: 100%; margin-top: 16px; background: #000; color: #fff; border-radius: 14px; padding: 12px 16px; font-size: 15px; }
+.sl-band > div { display: table-cell; vertical-align: middle; }
+.sl-band b { font-weight: 700; }
+.sl-band .r { text-align: right; font-weight: 700; white-space: nowrap; }
+.sl-sch { margin-top: 16px; padding-left: 0; }
+.sl-bottom { display: table; width: 100%; table-layout: fixed; margin-top: 16px; border-collapse: separate; border-spacing: 0; }
+.sl-bottom > div { display: table-cell; vertical-align: top; }
+.sl-bottom .pi { margin: 0 0 0 12px; display: block; font-size: 22px; }
+
+.due-tile { border: 1.5px solid #1c1c1e; border-radius: 14px; padding: 10px 12px; height: 112px; }
+.due-tile .k { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6e6e73; }
+.due-tile .v { font-family: "Inter Display", "Inter", sans-serif; font-size: 30px; font-weight: 700; color: #000; line-height: 1.1; }
+.due-tile .v small { font-family: "Inter", sans-serif; font-size: 11px; font-weight: 700; margin-left: 6px; letter-spacing: 0; }
+.due-tile .s { font-size: 12px; font-weight: 500; color: #1c1c1e; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.duo .n.n-time { width: 76px; font-size: 22px; letter-spacing: -0.02em; }
+.duo .n-time + .x { margin-left: 78px; }
+.card.due .list .it { padding: 8px 0; }
+.card.due .list .tx { font-size: 14px; }
+.card.due .list .rt { font-size: 11px; width: 62px; }
+.sleep .date { font-size: 36px; }
+.sl-wx { width: 150px; }
+.card.due { overflow: hidden; }

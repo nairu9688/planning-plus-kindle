@@ -240,7 +240,42 @@
     };
   }
 
+  /** Pastilles par jour (clé AAAA-MM-JJ) : devoirs à rendre, khôlles, DS. */
+  function dayBadges(data) {
+    var out = {};
+    function slot(iso) {
+      var k = dayKey(new Date(iso).getTime());
+      return out[k] || (out[k] = { homework: 0, kholle: 0, ds: null });
+    }
+    (data.homework || []).forEach(function (h) { if (h.due) slot(h.due).homework++; });
+    (data.kholles || []).forEach(function (k) { if (k.start) slot(k.start).kholle++; });
+    (data.ds || []).forEach(function (d) { if (d.start) slot(d.start).ds = d.short || d.title || "DS"; });
+    return out;
+  }
+
+  /** Fenêtre de « count » jours à partir d'aujourd'hui + offset, bornée aux jours en cache. */
+  function pageDays(days, now, offset, count) {
+    var today = dayKey(now), list = [];
+    for (var i = 0; i < (days || []).length; i++) if (days[i].date >= today) list.push(days[i]);
+    var max = Math.max(0, list.length - count);
+    var o = Math.max(0, Math.min(offset || 0, max));
+    return { days: list.slice(o, o + count), offset: o, hasPrev: o > 0, hasNext: o < max };
+  }
+
+  /** Plage horaire d'un planning : couvre tous les blocs, au moins 8h–20h, heures pleines. */
+  function hourRange(days) {
+    var h0 = 8, h1 = 20;
+    (days || []).forEach(function (d) {
+      (d.events || []).concat(d.sessions || []).forEach(function (e) {
+        h0 = Math.min(h0, Math.floor(e.startMin / 60));
+        h1 = Math.max(h1, Math.ceil(e.endMin / 60));
+      });
+    });
+    return { h0: h0, h1: Math.min(24, h1) };
+  }
+
   var api = {
+    dayBadges: dayBadges, pageDays: pageDays, hourRange: hourRange,
     openMeteoUrl: openMeteoUrl, parseOpenMeteo: parseOpenMeteo,
     dayKey: dayKey, daysUntil: daysUntil, dayFor: dayFor, nowNext: nowNext,
     sleepMode: sleepMode, greeting: greeting, minutesLabel: minutesLabel, timerLabel: timerLabel,

@@ -14,14 +14,15 @@ Un seul utilisateur, une Kindle jailbreakée (SpiderCat, firmware 5.16.3 à 5.19
 
 | Écran | Contenu | Actions |
 |---|---|---|
-| **Accueil** | Date, salutation, semaine, série, météo utile (« pluie vers 17h »). Maintenant / ensuite (barre de progression du cours). Prochain DS (soirs restants, jauge de prépa). Prochaine khôlle (questions à revoir). Ce soir. À rendre. | Cocher un devoir, cocher un élément du soir, ouvrir chaque détail |
+| **Accueil** | Date, salutation, semaine, série, météo utile. Une ligne « maintenant · ensuite · ce soir » (le chrono en cours prend la place de « maintenant »). Une ligne DS + khôlle. Mini-planning en blocs sur 3 jours avec pastilles. Post-its (écriture manuscrite) et à rendre. | Cocher un devoir, ranger un post-it, ouvrir ce soir, l'agenda, les échéances |
+| **Ce soir** | Étude ou maison, programme de la session à cocher, minutes prévues. | Basculer étude ↔ maison (`sessions/:id/mode`), commencer la première tâche (chrono sur sa matière) |
 | **Session libre** | 8 tuiles matières (monogramme, minutes de la semaine, mini-jauge d'objectif). Suggestion de la matière délaissée. Précisions en un tap (Exos, Fiche, Cours, Anki, Lecture, Prépa DS, Prépa khôlle, Annales) ou « Écrire… ». | « Lancer un chrono » ou « C'est déjà fait » (15 à 90 min) |
 | **Chrono** | Plein écran : matière, précision, anneau, minutes, objectif de la semaine. | Terminer (minutes envoyées à Planning+), annuler sans compter |
-| **Agenda** | 3 jours en colonnes, 8h–23h : cours, khôlles (en noir), sessions (en pointillés), trait de l'heure actuelle. | — |
+| **Agenda** | « 3 j » : colonnes avec flèches ‹ › sur les 7 jours en cache. « 7 j » : la semaine à l'horizontale, une ligne par jour. Cours, khôlles (noir), DS (cadre épais), sessions (pointillés), heure actuelle, pastilles des devoirs à rendre et des DS. | Flèches, 3 j / 7 j, toucher un jour de la semaine l'ouvre en 3 j |
 | **Devoirs** | Groupés : en retard, cette semaine, plus tard. | Cocher (cochés aussi dans Google Tasks par Planning+) |
 | **Échéances** | DS (soirs restants, jauge), khôlles (J-x, questions à revoir), concours blanc. | — |
 | **Plus** | Lanceur d'applis (KOReader, Anki/RAnki, bibliothèque Kindle, navigateur : configurable). Synchro, actions en attente. Réglages : écran de veille, ouvrir au réveil, ouvrir au démarrage, flash, retour à l'accueil Kindle. | — |
-| **Veille** | Jour : « Aujourd'hui », la suite de la journée, ce soir. Soir (19h–5h) : « Demain », le programme de demain, ce qu'il faut rendre demain. Toujours : le DS en grand (ou le chrono en cours), 3 indicateurs (à rendre, khôlle, semaine), l'heure de mise à jour. | Réveiller ouvre l'accueil |
+| **Veille** | Date et météo, bandeau fin (prochain DS, ou chrono en cours), **planning en blocs sur 3 jours** à partir d'aujourd'hui (ou de demain après 19h) avec pastilles, puis « À rendre » et deux post-its. Heure de mise à jour. | Réveiller ouvre l'accueil |
 
 Les aperçus de tous les écrans sont dans [`previews/`](previews/).
 
@@ -39,6 +40,19 @@ Les aperçus de tous les écrans sont dans [`previews/`](previews/).
 Style « Apple en e-ink » : Inter (statique, non variable), titres Inter Display serrés, cartes `#f2f2f7` arrondies à 18 px, une carte noire « héros » par écran, filets `#d1d1d6`. Les sites de composants modernes (21st.dev, etc.) servent d'inspiration pour la mise en page, pas de code : ils reposent sur un CSS (flou, grid, animations, variables) que le WebKit de la Kindle ne gère pas.
 
 Contraintes CSS/JS : pas de variables CSS, pas de grid ni de `gap`, uniquement `display: table` et `inline-block`. JavaScript ES5 (vérifié par `tools/check-es5.mjs`), pas de `fetch` ni de `Promise`.
+
+## Styles
+
+Quatre variantes, sur la même structure (`ui/css/themes.css`, réglage `prefs.theme`, `?theme=` dans les aperçus) :
+
+| Style | Police | Idée |
+|---|---|---|
+| `apple` (défaut) | Inter | Cartes grises arrondies, une carte noire par écran |
+| `google` | Google Sans | Material : cartes tonales séparées, pilules, barre de navigation à indicateur |
+| `journal` | Newsreader | Liseuse / presse : filets, aucun aplat, titres serif, fiches bristol |
+| `mono` | JetBrains Mono | Bento technique : cadres épais, coins serrés, étiquettes en majuscules |
+
+Les post-its utilisent Caveat (manuscrite), sauf en `mono`.
 
 ## Pont JS ↔ natif
 

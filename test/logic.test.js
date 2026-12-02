@@ -174,3 +174,36 @@ test("settle : une action envoyée reste appliquée jusqu'à la prochaine lectur
   var data = { homework: [{ id: "h1" }, { id: "h2" }], homeworkCounts: { open: 2, overdue: 0 } };
   assert.deepEqual(L.applyOptimistic(data, st.queue.concat(st.sent)).homework.map(function (h) { return h.id; }), ["h2"]);
 });
+
+test("dayBadges : devoirs à rendre, DS et khôlles par jour", function () {
+  var b = L.dayBadges({
+    homework: [{ due: "2026-11-26T07:00:00.000Z" }, { due: "2026-11-26T16:00:00.000Z" }, { due: "2026-11-24T07:00:00.000Z", overdue: true }, { due: null }],
+    ds: [{ start: "2026-11-30T07:00:00.000Z", short: "DS Philo N°2" }],
+    kholles: [{ start: "2026-11-26T16:10:00.000Z" }],
+  });
+  assert.equal(b["2026-11-26"].homework, 2);
+  assert.equal(b["2026-11-26"].kholle, 1);
+  assert.equal(b["2026-11-30"].ds, "DS Philo N°2");
+  assert.equal(b["2026-11-24"].homework, 1);
+});
+
+test("pageDays : fenêtre de N jours à partir d'aujourd'hui + décalage, bornée au cache", function () {
+  var days = ["2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01"].map(function (d) { return { date: d }; });
+  var now = at(2026, 11, 25, 10, 0);
+  var p = L.pageDays(days, now, 0, 3);
+  assert.deepEqual(p.days.map(function (d) { return d.date; }), ["2026-11-25", "2026-11-26", "2026-11-27"]);
+  assert.equal(p.hasPrev, false);
+  assert.equal(p.hasNext, true);
+  var last = L.pageDays(days, now, 4, 3);
+  assert.deepEqual(last.days.map(function (d) { return d.date; }), ["2026-11-29", "2026-11-30", "2026-12-01"]);
+  assert.equal(last.hasNext, false);
+  assert.equal(L.pageDays(days, now, 9, 3).offset, 4, "décalage ramené dans les bornes");
+  assert.equal(L.pageDays(days, at(2026, 11, 26, 8, 0), 0, 3).days[0].date, "2026-11-26", "les jours passés du cache sont ignorés");
+});
+
+test("hourRange : plage horaire qui couvre les blocs, au moins 8h–20h, à l'heure pleine", function () {
+  var days = [{ events: [{ startMin: 480, endMin: 590 }], sessions: [{ startMin: 1200, endMin: 1310 }] }, { events: [{ startMin: 450, endMin: 500 }] }];
+  assert.deepEqual(L.hourRange(days), { h0: 7, h1: 22 });
+  assert.deepEqual(L.hourRange([{ events: [{ startMin: 600, endMin: 660 }] }]), { h0: 8, h1: 20 });
+  assert.deepEqual(L.hourRange([]), { h0: 8, h1: 20 });
+});

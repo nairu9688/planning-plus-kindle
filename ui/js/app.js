@@ -25,7 +25,8 @@
     config: { apps: [] },
     toast: null,
     prompt: false,
-    prefs: { sleepScreen: true, openOnWake: true, autostart: false }
+    ag: { mode: "3", offset: 0 },
+    prefs: { sleepScreen: true, openOnWake: true, autostart: false, theme: "apple" }
   };
 
   // ---------- Utilitaires ----------
@@ -84,7 +85,7 @@
     B.call("device.status", {}, function (e, st) { if (st) S.device = st; });
     flush(function (err) {
       if (err) { render(); return cb && cb(err); }
-      B.call("http", { method: "GET", path: "/api/v1/widget?days=3" }, function (e, res) {
+      B.call("http", { method: "GET", path: "/api/v1/widget?days=7" }, function (e, res) {
         if (!e && res && res.status === 200) {
           S.data = res.json;
           S.sent = [];
@@ -161,7 +162,91 @@
   function hwItem(h, compact) {
     var due = compact && h.overdue ? "en retard" : h.dueLabel;
     var rt = h.overdue ? '<div class="rt warn">' + esc(due) + "</div>" : '<div class="rt">' + esc(due) + "</div>";
-    return '<div class="it" data-hw="' + esc(h.id) + '"><div class="ck"><span class="ckb"></span></div><div class="tx">' + esc(compact ? short(h.title, 20) : h.title) + '<span class="s">' + esc(h.subject) + (compact ? "" : (h.estimatedMinutes ? " · " + L.minutesLabel(h.estimatedMinutes) : "")) + "</span></div>" + rt + "</div>";
+    return '<div class="it" data-hw="' + esc(h.id) + '"><div class="ck"><span class="ckb"></span></div><div class="tx">' + esc(compact ? short(h.title, 18) : h.title) + (compact ? "" : '<span class="s">' + esc(h.subject) + (h.estimatedMinutes ? " · " + L.minutesLabel(h.estimatedMinutes) : "") + "</span>") + "</div>" + rt + "</div>";
+  }
+
+  // ---------- Planning en blocs (accueil, agenda, veille) ----------
+  var SHORT_NAMES = [[/^Maths.*/, "Maths"], [/^Mathématiques/, "Maths"], [/^Philosophie/, "Philo"], [/^Lettres.*/, "Lettres"], [/^Anglais.*/, "Anglais"], [/^Espagnol.*/, "Espagnol"], [/^Economie|^Économie/, "Éco"], [/^Management.*/, "Mgmt"], [/^Khôlle /, "Kh. "]];
+  function tiny(name) {
+    var n = String(name || "");
+    for (var i = 0; i < SHORT_NAMES.length; i++) if (SHORT_NAMES[i][0].test(n)) n = n.replace(SHORT_NAMES[i][0], SHORT_NAMES[i][1]);
+    return n;
+  }
+  function blockKind(e) { return e.kind === "kholle" ? " kh" : e.kind === "ds" ? " dsb" : !e.short ? " ses" : ""; }
+  function sesName(e) { return e.kind === "maison" ? "Maison" : e.kind === "bibliotheque" ? "Biblio" : "Étude"; }
+  function dayHead(day, idx, size) {
+    if (size === "sm") return idx === 0 && day.label === "Aujourd'hui" ? "Auj." : idx <= 1 && day.label === "Demain" ? "Demain" : day.short;
+    return day.label;
+  }
+  function badgesHtml(b) {
+    if (!b) return "";
+    var h = "";
+    if (b.homework) h += '<span class="bdg">' + b.homework + "</span>";
+    if (b.ds) h += '<span class="bdg-ds">DS</span>';
+    return h;
+  }
+
+  /**
+   * Planning en colonnes. o = { w, h, size: "sm" | "md" | "lg", nowLine, badges, range }
+   * Les blocs sont placés en absolu : rien de plus fiable sur un vieux WebKit.
+   */
+  function schedule(list, o) {
+    var t = now(), size = o.size, gw = size === "sm" ? 24 : 30, hh = size === "sm" ? 22 : size === "md" ? 30 : 34;
+    var r = o.range || L.hourRange(list), bodyH = o.h - hh, px = bodyH / (r.h1 - r.h0), colW = (o.w - gw) / Math.max(1, list.length);
+    var h = '<div class="sch sch-' + size + '" style="width:' + o.w + "px;height:" + o.h + 'px">';
+    for (var c = 0; c < list.length; c++) {
+      var day = list[c], b = o.badges && o.badges[day.date];
+      h += '<div class="sch-dh' + (day.date === L.dayKey(t) ? " today" : "") + '" style="left:' + (gw + c * colW).toFixed(0) + "px;width:" + colW.toFixed(0) + "px;height:" + hh + 'px">' + esc(dayHead(day, c, size)) + badgesHtml(b) + "</div>";
+    }
+    var step = size === "sm" ? 4 : 2;
+    for (var hr = r.h0; hr <= r.h1; hr += (hr === r.h0 && r.h0 % 2 ? 1 : step)) {
+      h += '<div class="sch-hr" style="top:' + (hh + (hr - r.h0) * px).toFixed(0) + 'px;left:' + gw + 'px"><span>' + hr + "h</span></div>";
+    }
+    for (var k = 0; k < list.length; k++) {
+      var items = (list[k].events || []).concat(list[k].sessions || []);
+      for (var e = 0; e < items.length; e++) {
+        var ev = items[e], st = Math.max(ev.startMin / 60, r.h0), en = Math.min(ev.endMin / 60, r.h1);
+        if (en <= st) continue;
+        var top = hh + (st - r.h0) * px, ht = (en - st) * px - 2, name = ev.short ? ev.short : "Session " + sesName(ev).toLowerCase();
+        var txt = size === "sm" ? (ht < 11 ? "" : esc(tiny(ev.short || sesName(ev)))) : "<b>" + esc(size === "md" ? tiny(name) : name) + "</b>" + (ht > (size === "lg" ? 40 : 34) ? '<span class="tm">' + esc(ev.startLabel) + (ev.location && size === "lg" ? " · " + esc(ev.location) : "") + "</span>" : "");
+        h += '<div class="sch-ev' + blockKind(ev) + '" style="left:' + (gw + k * colW + 2).toFixed(0) + "px;width:" + (colW - 4).toFixed(0) + "px;top:" + top.toFixed(0) + "px;height:" + Math.max(ht, 9).toFixed(0) + 'px">' + txt + "</div>";
+      }
+    }
+    if (o.nowLine && list.length && list[0].date === L.dayKey(t)) {
+      var dn = new Date(t), m = dn.getHours() + dn.getMinutes() / 60;
+      if (m >= r.h0 && m <= r.h1) h += '<div class="sch-now" style="left:' + gw + "px;width:" + colW.toFixed(0) + "px;top:" + (hh + (m - r.h0) * px).toFixed(0) + 'px"></div>';
+    }
+    return h + "</div>";
+  }
+
+  /** Semaine à l'horizontale : une ligne par jour, les heures de gauche à droite. */
+  function weekRows(list, o) {
+    var t = now(), lw = 84, r = o.range || L.hourRange(list), rowH = Math.floor((o.h - 20) / Math.max(1, list.length));
+    var px = (o.w - lw) / (r.h1 - r.h0);
+    var h = '<div class="wk" style="width:' + o.w + "px;height:" + o.h + 'px">';
+    for (var hr = r.h0; hr <= r.h1; hr += 2) h += '<div class="wk-hr" style="left:' + (lw + (hr - r.h0) * px).toFixed(0) + 'px"><span>' + hr + "h</span></div>";
+    for (var i = 0; i < list.length; i++) {
+      var day = list[i], y = 20 + i * rowH, b = o.badges && o.badges[day.date];
+      h += '<div class="wk-row' + (day.date === L.dayKey(t) ? " today" : "") + '" data-agoff="' + i + '" style="top:' + y + "px;height:" + rowH + 'px"><div class="wk-d"><b>' + esc(day.short) + "</b>" + badgesHtml(b) + "</div></div>";
+      var items = (day.events || []).concat(day.sessions || []);
+      for (var e = 0; e < items.length; e++) {
+        var ev = items[e], st = Math.max(ev.startMin / 60, r.h0), en = Math.min(ev.endMin / 60, r.h1);
+        if (en <= st) continue;
+        var wpx = (en - st) * px - 2;
+        h += '<div class="wk-ev' + blockKind(ev) + '" style="left:' + (lw + (st - r.h0) * px).toFixed(0) + "px;width:" + wpx.toFixed(0) + "px;top:" + (y + 8) + "px;height:" + (rowH - 16) + 'px">' + (wpx > 26 ? esc(tiny(ev.short || sesName(ev))) : "") + "</div>";
+      }
+    }
+    if (list.length && list[0].date === L.dayKey(t)) {
+      var dn = new Date(t), m = dn.getHours() + dn.getMinutes() / 60;
+      if (m >= r.h0 && m <= r.h1) h += '<div class="wk-now" style="left:' + (lw + (m - r.h0) * px).toFixed(0) + "px;top:20px;height:" + rowH + 'px"></div>';
+    }
+    return h + "</div>";
+  }
+
+  // ---------- Post-its ----------
+  var NOTE_TONE = { yellow: "t1", blue: "t2", green: "t3", pink: "t4", purple: "t2", orange: "t1" };
+  function postit(n, i, h) {
+    return '<div class="pi ' + (NOTE_TONE[n.color] || "t1") + (i % 2 ? " tilt-r" : " tilt-l") + '" data-note="' + esc(n.id) + '" style="height:' + h + 'px">' + (n.pinned ? '<span class="pin"></span>' : "") + esc(short(n.content, 54)) + "</div>";
   }
 
   // ---------- Accueil ----------
@@ -175,52 +260,52 @@
     if (d.streak) meta.push("série de " + d.streak + " j");
     if (wx) meta.push(wx);
 
-    var h = statusBar() + '<div class="page"><div class="head"><div class="eyebrow">' + L.greeting(t) + '</div><div class="title-xl">' + longDate(t) + '</div><div class="sub">' + meta.join(" · ") + "</div></div>";
-    h += focusBanner();
+    var h = statusBar() + '<div class="page"><div class="head head-home"><div class="eyebrow">' + L.greeting(t) + '</div><div class="title-home">' + longDate(t) + '</div><div class="sub">' + meta.join(" · ") + "</div></div>";
 
-    // Maintenant / ensuite
-    if (nn.current || nn.next) {
-      h += '<div class="card" data-go="agenda"><div class="now">';
-      if (nn.current) {
-        h += '<div><div class="eyebrow">Maintenant · jusqu\'à ' + hLabel(nn.current.endMin) + '</div><div class="t">' + esc(nn.current.short || label(nn.current)) + '</div><div class="m">' + esc(nn.current.location || "") + '</div><div class="bar"><i style="width:' + Math.round(nn.progress * 100) + '%"></i></div></div>';
-      } else {
-        h += '<div><div class="eyebrow">Maintenant</div><div class="t">Temps libre</div><div class="m">' + (nn.next ? "jusqu'à " + hLabel(nn.next.startMin) : "") + "</div></div>";
-      }
-      if (nn.next) h += '<div class="next"><div class="eyebrow">Ensuite · ' + hLabel(nn.next.startMin) + '</div><div class="t">' + esc(nn.next.short || label(nn.next)) + '</div><div class="m">' + esc(nn.next.location || "") + "</div></div>";
-      h += "</div></div>";
+    // 1. Maintenant · ensuite · ce soir (le chrono prend la place de « maintenant »)
+    h += '<div class="trio">';
+    if (S.focus) {
+      h += '<div class="c ink" data-go="running"><div class="eyebrow">Chrono · ' + esc(S.focus.label) + '</div><div class="t">' + L.timerLabel(t - S.focus.startedAt) + '</div><div class="m">' + esc(S.focus.description || "Session libre") + "</div></div>";
+    } else if (nn.current) {
+      h += '<div class="c" data-go="agenda"><div class="eyebrow">Maintenant</div><div class="t">' + esc(tiny(nn.current.short || "Session")) + '</div><div class="m">→ ' + hLabel(nn.current.endMin) + (nn.current.location ? " · " + esc(nn.current.location) : "") + '</div><div class="bar thin"><i style="width:' + Math.round(nn.progress * 100) + '%"></i></div></div>';
+    } else {
+      h += '<div class="c" data-go="agenda"><div class="eyebrow">Maintenant</div><div class="t">Libre</div><div class="m">' + (nn.next ? "jusqu'à " + hLabel(nn.next.startMin) : "rien de prévu") + "</div></div>";
     }
-
-    // DS + khôlle
-    var ds = L.heroExam(d), kh = (d.kholles || [])[0];
-    h += '<div class="cols"><div class="col" style="width:56%">';
-    if (ds) {
-      var dl = L.daysUntil(ds.start, t);
-      var ev = ds.countdown ? ds.countdown.evenings : dl;
-      h += '<div class="card ink hero" data-go="echeances" style="height:204px"><div class="eyebrow">Prochain DS · ' + esc(ds.subject) + '</div><div style="margin-top:4px"><span class="big">' + ev + '</span><span class="unit">' + (ev > 1 ? "soirs" : "soir") + '</span></div><div class="name">' + esc(ds.short) + '</div><div class="when muted">' + esc(ds.dayLabel) + " · " + esc(ds.time) + (dl > 0 ? " · J-" + dl : "") + "</div>";
-      if (ds.gauge != null) h += '<div class="gl"><div class="muted">Préparation</div><div class="r">' + Math.round(ds.gauge * 100) + ' %</div></div><div class="bar" style="margin-top:4px"><i style="width:' + Math.round(ds.gauge * 100) + '%"></i></div>';
-      h += "</div>";
-    }
-    h += '</div><div class="col">';
-    if (kh) {
-      var kdl = L.daysUntil(kh.start, t);
-      h += '<div class="card kh" data-go="echeances" style="height:204px"><div class="eyebrow">Khôlle</div><div class="t">' + esc(kh.subject) + '</div><div class="m">' + esc(kh.teacher || "") + '</div><div class="when">' + (kdl === 0 ? kh.time : kdl === 1 ? "Demain" : esc(kh.dayLabel)) + '</div><div class="m">' + (kdl === 0 ? "aujourd'hui" : esc(kh.time)) + (kh.location ? " · " + esc(kh.location) : "") + "</div>" + (kh.questionsToReview ? '<span class="pill solid">' + plural(kh.questionsToReview, "question à revoir", "questions à revoir") + "</span>" : kh.prep ? '<span class="pill">Prépa ' + esc(kh.prep) + "</span>" : "") + "</div>";
-    }
-    h += "</div></div>";
-
-    // Ce soir + à rendre
+    h += '<div class="c" data-go="agenda"><div class="eyebrow">Ensuite' + (nn.next ? " · " + hLabel(nn.next.startMin) : "") + '</div><div class="t">' + (nn.next ? esc(tiny(nn.next.short || "Session " + sesName(nn.next).toLowerCase())) : "—") + '</div><div class="m">' + (nn.next && nn.next.location ? esc(nn.next.location) : "&nbsp;") + "</div></div>";
     var tn = d.tonight;
-    h += '<div class="cols" style="margin-top:12px"><div class="col" style="width:50%">';
-    h += '<div class="card line" style="height:206px"><div class="card-h"><div class="eyebrow">Ce soir</div><div class="r">' + (tn ? esc(tn.startLabel) + "–" + esc(tn.endLabel) : "") + '</div></div><div class="list">';
-    if (tn && tn.stale) h += '<div class="muted" style="padding-top:6px">Session prévue. Le détail arrive à la prochaine synchro.</div>';
-    else if (tn && tn.items && tn.items.length) {
-      for (var i = 0; i < tn.items.length && i < 3; i++) {
-        var it = tn.items[i];
-        h += '<div class="it' + (it.done ? " done" : "") + '" data-item="' + esc(it.id) + '"><div class="ck"><span class="ckb sq' + (it.done ? " on" : "") + '">' + (it.done ? "✓" : "") + '</span></div><div class="tx">' + esc(short(it.label, 20)) + '<span class="s">' + esc(it.subject) + " · " + it.minutes + " min</span></div></div>";
-      }
-    } else h += '<div class="muted" style="padding-top:6px">Pas de session prévue.</div>';
-    h += "</div></div></div>";
-    var hw = (d.homework || []).slice(0, 3);
-    h += '<div class="col"><div class="card line" style="height:206px"><div class="card-h"><div class="eyebrow">À rendre</div><div class="r" data-go="devoirs">' + (d.homeworkCounts ? d.homeworkCounts.open : hw.length) + ' ›</div></div><div class="list">';
+    if (tn) {
+      var items = tn.items || [], done = 0, subs = [];
+      for (var i = 0; i < items.length; i++) { if (items[i].done) done++; if (subs.indexOf(tiny(items[i].subject)) < 0) subs.push(tiny(items[i].subject)); }
+      h += '<div class="c" data-go="soir"><div class="eyebrow">Ce soir · ' + esc(tn.startLabel) + '</div><div class="t">' + (subs.length ? esc(subs.slice(0, 2).join(" · ")) : tn.mode === "maison" ? "Maison" : "Étude") + '</div><div class="m">' + (items.length ? done + "/" + items.length + " fait" + (done > 1 ? "s" : "") + " ›" : "jusqu'à " + esc(tn.endLabel)) + "</div></div>";
+    } else h += '<div class="c"><div class="eyebrow">Ce soir</div><div class="t">Libre</div><div class="m">pas de session</div></div>';
+    h += "</div>";
+
+    // 2. Échéances en une ligne : DS + khôlle
+    var ds = L.heroExam(d), kh = (d.kholles || [])[0];
+    h += '<div class="duo">';
+    if (ds) {
+      var ev = ds.countdown ? ds.countdown.evenings : L.daysUntil(ds.start, t);
+      h += '<div class="c ink" data-go="echeances"><div class="n">' + ev + '<small>' + (ev > 1 ? "soirs" : "soir") + '</small></div><div class="x"><div class="eyebrow">DS · ' + esc(ds.dayLabel) + '</div><div class="t">' + esc(ds.short) + "</div>" + (ds.gauge != null ? '<div class="bar thin"><i style="width:' + Math.round(ds.gauge * 100) + '%"></i></div>' : "") + "</div></div>";
+    }
+    if (kh) {
+      if (ds) h += '<div class="duo-gap"></div>';
+      var kdl = L.daysUntil(kh.start, t);
+      h += '<div class="c" data-go="echeances"><div class="n' + (kdl === 0 ? " n-time" : "") + '">' + (kdl === 0 ? esc(kh.time) : "J-" + kdl) + '</div><div class="x"><div class="eyebrow">Khôlle · ' + (kdl === 0 ? "aujourd'hui" : kdl === 1 ? "demain" : esc(kh.dayLabel)) + '</div><div class="t">' + esc(tiny(kh.subject)) + (kh.teacher ? " · " + esc(kh.teacher) : "") + "</div>" + (kh.questionsToReview ? '<div class="m"><b>' + plural(kh.questionsToReview, "question", "questions") + "</b> à revoir</div>" : kh.location ? '<div class="m">' + esc(kh.location) + "</div>" : "") + "</div></div>";
+    }
+    h += "</div>";
+
+    // 3. Mini planning 3 jours
+    var pd = L.pageDays(d.days, t, 0, 3);
+    h += '<div class="card mini-sch" data-go="agenda"><div class="card-h"><div class="eyebrow">3 jours</div><div class="r">Agenda ›</div></div>' + schedule(pd.days, { w: 546, h: 196, size: "sm", nowLine: true, badges: L.dayBadges(d) }) + "</div>";
+
+    // 4. Post-its + à rendre
+    var notes = d.notes || [], hw = (d.homework || []).slice(0, 3);
+    h += '<div class="cols"><div class="col" style="width:46%"><div class="pis">';
+    if (notes.length) {
+      for (var n = 0; n < notes.length && n < 2; n++) h += postit(notes[n], n, 66);
+      if (notes.length > 2) h += '<div class="pi-more">+ ' + (notes.length - 2) + " post-it" + (notes.length > 3 ? "s" : "") + "</div>";
+    } else h += '<div class="pi t1 tilt-l" style="height:66px">Aucun post-it. Ajoute-les depuis Planning+.</div>';
+    h += '</div></div><div class="col"><div class="card line due"><div class="card-h"><div class="eyebrow">À rendre</div><div class="r" data-go="devoirs">' + (d.homeworkCounts ? d.homeworkCounts.open : hw.length) + ' ›</div></div><div class="list">';
     for (var j = 0; j < hw.length; j++) h += hwItem(hw[j], true);
     if (!hw.length) h += '<div class="muted" style="padding-top:6px">Rien à rendre.</div>';
     h += "</div></div></div></div>";
@@ -228,6 +313,32 @@
     return h + "</div>" + dock("home") + toastHtml();
   }
   function label(e) { return e.title || "Session"; }
+
+  // ---------- Ce soir ----------
+  function soirView() {
+    var d = view(), tn = d && d.tonight;
+    var h = statusBar() + '<div class="page">' + backHead("Ce soir", tn ? esc(tn.startLabel) + "–" + esc(tn.endLabel) : "");
+    if (!tn) return h + '<div class="card"><div class="t">Pas de session ce soir.</div></div></div>' + dock() + toastHtml();
+    var maison = tn.mode === "maison";
+    h += '<div class="sec" style="margin-top:0">Où</div><div class="seg"><div class="' + (maison ? "" : "sel") + '" data-smode="' + esc(tn.id) + '">Étude</div><div class="' + (maison ? "sel" : "") + '" data-smode="' + esc(tn.id) + '">Maison</div></div>';
+    h += '<div class="sec">Au programme</div><div class="card line"><div class="list big">';
+    var first = null, items = tn.items || [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it.done && !first) first = it;
+      h += '<div class="it' + (it.done ? " done" : "") + '" data-item="' + esc(it.id) + '"><div class="ck"><span class="ckb sq' + (it.done ? " on" : "") + '">' + (it.done ? "✓" : "") + '</span></div><div class="tx">' + esc(it.label) + '<span class="s">' + esc(it.subject) + '</span></div><div class="rt">' + it.minutes + " min</div></div>";
+    }
+    if (!items.length) h += '<div class="muted">Rien de planifié : lance une session libre.</div>';
+    h += "</div></div>";
+    if (tn.plannedMinutes) h += '<div class="muted" style="font-size:13px">' + L.minutesLabel(tn.plannedMinutes) + " prévues sur " + L.minutesLabel(tn.slotMinutes || tn.plannedMinutes) + " de créneau.</div>";
+    h += "</div>";
+    if (first) {
+      var key = subjectKey(first.subject);
+      h += '<div class="bottom" style="bottom:136px"><div class="cta" data-startitem="' + esc(key || "") + '" data-label="' + esc(first.label) + '">Commencer · ' + esc(short(first.label, 24)) + "</div></div>";
+    }
+    return h + dock() + toastHtml();
+  }
+  function subjectKey(name) { var s = subjects(); for (var i = 0; i < s.length; i++) if (s[i].name === name) return s[i].key; return null; }
 
   // ---------- Session libre ----------
   function sessionView() {
@@ -286,38 +397,26 @@
     return h + toastHtml();
   }
 
-  // ---------- Agenda (3 jours) ----------
+  // ---------- Agenda : 3 jours avec flèches, ou 7 jours à l'horizontale ----------
   function agendaView() {
-    var d = view(), t = now();
-    var days = (d && d.days) || [];
-    var start = L.dayKey(t), list = [];
-    for (var i = 0; i < days.length && list.length < 3; i++) if (days[i].date >= start) list.push(days[i]);
-    var H0 = 8, H1 = 23, PX = 560 / (H1 - H0), colW = 536 / 3;
-    var h = statusBar() + '<div class="page">' + backHead("Agenda") + '<div class="agenda"><div class="ag-h">';
-    for (var c = 0; c < list.length; c++) h += '<div class="' + (c === 0 ? "today" : "") + '">' + esc(list[c].label) + ' <span class="muted">' + esc(c === 0 ? "" : "") + "</span></div>";
-    h += '</div><div class="ag-b">';
-    for (var hr = H0; hr <= H1; hr += 2) h += '<div class="ag-hr" style="top:' + ((hr - H0) * PX) + 'px"><span>' + hr + "h</span></div>";
-    for (var k = 0; k < list.length; k++) {
-      h += '<div class="ag-col" style="left:' + (34 + k * colW) + "px;width:" + colW + 'px">';
-      var evs = list[k].events || [];
-      for (var e = 0; e < evs.length; e++) {
-        var ev = evs[e], top = (ev.startMin / 60 - H0) * PX, ht = (ev.endMin - ev.startMin) / 60 * PX - 3;
-        h += '<div class="ev' + (ev.kind === "kholle" ? " kh" : "") + '" style="top:' + top.toFixed(0) + "px;height:" + ht.toFixed(0) + 'px"><b>' + esc(ev.short) + "</b>" + (ht > 34 ? esc(ev.startLabel) + (ev.location ? " · " + esc(ev.location) : "") : "") + "</div>";
-      }
-      var ss = list[k].sessions || [];
-      for (var s = 0; s < ss.length; s++) {
-        var se = ss[s], st = Math.max(se.startMin / 60, H0), en = Math.min(se.endMin / 60, H1);
-        if (en <= st) continue;
-        h += '<div class="ev ses" style="top:' + ((st - H0) * PX).toFixed(0) + "px;height:" + ((en - st) * PX - 3).toFixed(0) + 'px"><b>Session ' + esc(se.kind === "maison" ? "maison" : se.kind === "bibliotheque" ? "biblio" : "étude") + "</b>" + esc(se.startLabel) + "–" + esc(se.endLabel) + "</div>";
-      }
-      if (k === 0) {
-        var dn = new Date(t), m = dn.getHours() + dn.getMinutes() / 60;
-        if (m >= H0 && m <= H1) h += '<div class="ag-now" style="left:0;right:0;top:' + ((m - H0) * PX).toFixed(0) + 'px"></div>';
-      }
-      h += "</div>";
+    var d = view(), t = now(), ag = S.ag;
+    var badges = d ? L.dayBadges(d) : {};
+    var seg = '<div class="seg seg-sm"><div class="' + (ag.mode === "3" ? "sel" : "") + '" data-agmode="3">3 j</div><div class="' + (ag.mode === "7" ? "sel" : "") + '" data-agmode="7">7 j</div></div>';
+    var h = statusBar() + '<div class="page">' + backHead("Agenda", seg);
+    if (!d) return h + "</div>" + dock("agenda");
+    if (ag.mode === "7") {
+      var wk = L.pageDays(d.days, t, 0, 7);
+      h += '<div class="ag-nav"><div class="lbl">' + esc(wk.days.length ? wk.days[0].short + " – " + wk.days[wk.days.length - 1].short : "") + '</div><div class="muted hint">Touche un jour pour l\'ouvrir</div></div>';
+      h += weekRows(wk.days, { w: 570, h: 540, badges: badges });
+    } else {
+      var pd = L.pageDays(d.days, t, ag.offset, 3);
+      ag.offset = pd.offset;
+      var first = pd.days[0], last = pd.days[pd.days.length - 1];
+      h += '<div class="ag-nav"><div class="arrow' + (pd.hasPrev ? "" : " off") + '" data-agstep="-1">‹</div><div class="lbl">' + esc(first ? first.short + " – " + last.short : "") + '</div><div class="arrow' + (pd.hasNext ? "" : " off") + '" data-agstep="1">›</div></div>';
+      h += schedule(pd.days, { w: 570, h: 540, size: "md", nowLine: true, badges: badges });
     }
-    h += "</div></div></div>";
-    return h + dock("agenda") + toastHtml();
+    h += '<div class="ag-legend"><span class="lg kh"></span>Khôlle <span class="lg dsb"></span>DS <span class="lg ses"></span>Session <span class="bdg">2</span>Devoirs à rendre</div>';
+    return h + "</div>" + dock("agenda") + toastHtml();
   }
 
   // ---------- Devoirs ----------
@@ -386,65 +485,40 @@
   function sleepView() {
     var d = view(), t = now();
     if (!d) return '<div class="sleep"><div class="date">Planning+</div></div>';
-    var mode = L.sleepMode(t);
-    var off = mode === "soir" && new Date(t).getHours() >= 5 ? 1 : 0;
-    var dayTs = new Date(new Date(t).getFullYear(), new Date(t).getMonth(), new Date(t).getDate() + off).getTime();
-    var day = L.dayFor(d.days, t, off);
-    var wx = S.weather;
-    var wxl = off && wx && wx.tomorrow ? Math.round(wx.tomorrow.min) + "° → " + Math.round(wx.tomorrow.max) + "° · " + L.weatherLabel(wx.tomorrow.code) : L.weatherLine(wx, new Date(t).getHours());
+    var off = L.sleepMode(t) === "soir" && new Date(t).getHours() >= 5 ? 1 : 0;
+    var dt = new Date(t), dayTs = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + off).getTime();
+    var wx = S.weather, temp = "", wxl = "";
+    if (wx) {
+      if (off && wx.tomorrow) { temp = wx.tomorrow.max + "°"; wxl = wx.tomorrow.min + "° au matin · " + L.weatherLabel(wx.tomorrow.code); }
+      else if (wx.current) { temp = Math.round(wx.current.temperature) + "°"; wxl = L.weatherLine(wx, dt.getHours()).replace(/^[^·]*· /, ""); }
+    }
 
-    var h = '<div class="sleep"><div class="kicker">' + (off ? "Demain" : "Aujourd'hui") + '</div><div class="date">' + longDate(dayTs) + "</div>" + (wxl ? '<div class="wx">' + esc(wxl) + "</div>" : "");
+    // En-tête : date à gauche, météo à droite
+    var h = '<div class="sleep"><div class="sl-top"><div><div class="kicker">' + (off ? "Demain" : "Aujourd'hui") + '</div><div class="date">' + longDate(dayTs) + "</div></div>" + (temp ? '<div class="sl-wx"><b>' + temp + "</b><span>" + esc(wxl) + "</span></div>" : "") + "</div>";
 
+    // Bandeau fin : chrono en cours, sinon prochain DS
     if (S.focus) {
-      h += '<div class="sl-hero"><div class="n">' + Math.floor((t - S.focus.startedAt) / 60000) + '</div><div><div class="l1">Session en cours</div><div class="l2">' + esc(S.focus.label) + '</div><div class="l3">min depuis ' + clock(S.focus.startedAt) + " · touche pour reprendre</div></div></div>";
+      h += '<div class="sl-band"><div><b>Session en cours · ' + esc(S.focus.label) + '</b> depuis ' + clock(S.focus.startedAt) + '</div><div class="r">' + L.timerLabel(t - S.focus.startedAt) + "</div></div>";
     } else {
       var ds = L.heroExam(d);
       if (ds) {
         var ev = ds.countdown ? ds.countdown.evenings : L.daysUntil(ds.start, t);
-        h += '<div class="sl-hero"><div class="n">' + ev + '</div><div><div class="l1">' + (ev > 1 ? "soirs" : "soir") + ' avant</div><div class="l2">' + esc(ds.short) + '</div><div class="l3">' + esc(ds.dayLabel) + " · " + esc(ds.time) + (ds.gauge != null ? " · prépa " + Math.round(ds.gauge * 100) + " %" : "") + "</div></div></div>";
+        h += '<div class="sl-band"><div><b>' + esc(ds.short) + "</b> dans " + plural(ev, "soir", "soirs") + " · " + esc(ds.dayLabel) + ", " + esc(ds.time) + '</div><div class="r">' + (ds.gauge != null ? "prépa " + Math.round(ds.gauge * 100) + " %" : "") + "</div></div>";
       }
     }
 
-    // Programme du jour (ou de demain)
-    var m = off ? -1 : new Date(t).getHours() * 60 + new Date(t).getMinutes();
-    var items = day ? (day.events || []).concat(day.sessions || []) : [];
-    items.sort(function (a, b) { return a.startMin - b.startMin; });
-    var shown = 0;
-    h += '<div class="tl">';
-    for (var i = 0; i < items.length && shown < 5; i++) {
-      var e = items[i];
-      if (e.endMin <= m) continue;
-      var isSes = !e.short;
-      h += '<div class="it' + (e.kind === "kholle" ? " kh" : "") + (isSes ? " ses" : "") + '"><div class="h">' + esc(e.startLabel) + '</div><div class="x">' + (isSes ? "Session " + (e.kind === "maison" ? "maison" : "d'étude") : esc(e.short)) + "<span>" + (e.location ? esc(e.location) : isSes ? "jusqu'à " + esc(e.endLabel) : "") + "</span></div></div>";
-      shown++;
-    }
-    if (!shown) h += '<div class="it"><div class="x">' + (off ? "Rien de prévu demain." : "Plus rien aujourd'hui.") + "</div></div>";
-    h += "</div>";
+    // Planning 3 jours, le cœur de l'écran
+    var pd = L.pageDays(d.days, t, off, 3);
+    h += '<div class="sl-sch">' + schedule(pd.days, { w: 558, h: 404, size: "lg", nowLine: !off, badges: L.dayBadges(d), range: L.hourRange(pd.days) }) + "</div>";
 
-    // Trois indicateurs
+    // Bas : à rendre + post-its
     var c = d.homeworkCounts || { open: 0, overdue: 0 };
-    var kh = (d.kholles || [])[0], kdl = kh ? L.daysUntil(kh.start, t) : null;
-    var ww = d.weekWork;
-    h += '<div class="sl-mini"><div><div class="b"><div class="k">À rendre</div><div class="v">' + c.open + '</div><div class="s">' + (c.overdue ? c.overdue + " en retard" : "à jour") + "</div></div></div>";
-    h += '<div><div class="b"><div class="k">Khôlle</div><div class="v">' + (kh ? (kdl === 0 ? kh.time : kdl === 1 ? "Demain" : "J-" + kdl) : "—") + '</div><div class="s">' + (kh ? esc(kh.subject) : "aucune") + "</div></div></div>";
-    h += '<div><div class="b"><div class="k">Semaine</div><div class="v">' + (ww ? L.minutesLabel(ww.realMinutes).replace(" ", "") : "—") + '</div><div class="s">' + (ww ? "sur " + L.minutesLabel(ww.plannedMinutes) + " prévues" : "") + "</div></div></div></div>";
-
-    // Bas d'écran : ce soir (journée) ou à préparer pour demain (soir), puis un post-it.
-    var low = [];
-    if (!off && d.tonight && d.tonight.items && d.tonight.items.length) {
-      h += '<div class="sl-sec">Ce soir · ' + esc(d.tonight.startLabel) + "–" + esc(d.tonight.endLabel) + "</div>";
-      low = d.tonight.items.slice(0, 3).map(function (it) { return (it.done ? "✓ " : "") + it.label + " · " + it.subject; });
-    } else if (off) {
-      var tom = (d.homework || []).filter(function (x) { return L.daysUntil(x.due, t) <= 1; });
-      h += '<div class="sl-sec">' + (tom.length ? "Pour demain" : "Pense à") + "</div>";
-      low = tom.length ? tom.slice(0, 3).map(function (x) { return x.title + " · " + x.subject + (x.overdue ? " · en retard" : ""); }) : [];
-    }
-    var note = (d.notes || [])[0];
-    if (!low.length && note) { if (!off) h += '<div class="sl-sec">Post-it</div>'; low = [note.content]; }
-    else if (note && low.length < 3) low.push("Post-it : " + note.content);
-    low = low.slice(0, shown >= 5 ? 2 : 3);
-    h += '<div class="sl-low">';
-    for (var q = 0; q < low.length; q++) h += "<div>" + esc(low[q]) + "</div>";
+    var soon = (d.homework || []).slice(0, 2);
+    h += '<div class="sl-bottom"><div class="due-tile"><div class="k">À rendre</div><div class="v">' + c.open + (c.overdue ? '<small>' + c.overdue + " en retard</small>" : "") + "</div>";
+    for (var i = 0; i < soon.length; i++) h += '<div class="s">' + esc(short(soon[i].title, 22)) + "</div>";
+    h += "</div>";
+    var notes = d.notes || [];
+    for (var n = 0; n < notes.length && n < 2; n++) h += "<div>" + postit(notes[n], n, 112) + "</div>";
     h += "</div>";
 
     h += '<div class="sl-foot"><div>Planning+ · mis à jour ' + L.freshness(S.syncedAt, t).replace("à jour", "à " + clock(t)) + '</div><div class="r">Réveille la Kindle pour ouvrir</div></div></div>';
@@ -460,16 +534,17 @@
   }
 
   // ---------- Rendu et interactions ----------
-  var VIEWS = { home: homeView, session: sessionView, running: runningView, agenda: agendaView, devoirs: devoirsView, echeances: echeancesView, plus: plusView, sleep: sleepView };
+  var VIEWS = { home: homeView, session: sessionView, running: runningView, agenda: agendaView, soir: soirView, devoirs: devoirsView, echeances: echeancesView, plus: plusView, sleep: sleepView };
 
   function render() {
     var el = document.getElementById("app");
-    el.innerHTML = '<div class="view">' + (VIEWS[S.view] || homeView)() + "</div>";
+    el.innerHTML = '<div class="view theme-' + esc(S.prefs.theme || "apple") + '">' + (VIEWS[S.view] || homeView)() + "</div>";
   }
 
   function go(v) {
     S.view = v;
     if (v === "session") S.pick = { subject: null, what: null, mode: "chrono", minutes: 30 };
+    if (v === "agenda") S.ag.offset = 0;
     render();
   }
 
@@ -486,6 +561,19 @@
     if (S.view === "sleep") return go("home");
     if ((a = attr(t, "data-hw"))) return act({ type: "homework.done", id: a.v }, "Devoir coché ✓");
     if ((a = attr(t, "data-item"))) return act({ type: "item.toggle", id: a.v }, "Session mise à jour");
+    if ((a = attr(t, "data-note"))) return act({ type: "note.done", id: a.v }, "Post-it rangé");
+    if ((a = attr(t, "data-agmode"))) { S.ag.mode = a.v; return render(); }
+    if ((a = attr(t, "data-agstep"))) { S.ag.offset += Number(a.v); return render(); }
+    if ((a = attr(t, "data-agoff"))) { S.ag.mode = "3"; S.ag.offset = Number(a.v); return render(); }
+    if ((a = attr(t, "data-smode"))) {
+      if (S.data && S.data.tonight) S.data.tonight.mode = S.data.tonight.mode === "maison" ? "etude" : "maison";
+      return act({ type: "session.mode", id: a.v }, S.data && S.data.tonight && S.data.tonight.mode === "maison" ? "Ce soir : à la maison" : "Ce soir : en étude");
+    }
+    if ((a = attr(t, "data-startitem"))) {
+      if (!a.v) return go("session");
+      S.pick = { subject: a.v, what: a.el.getAttribute("data-label"), mode: "chrono", minutes: 30 };
+      return startSession();
+    }
     if ((a = attr(t, "data-subj"))) { S.pick.subject = a.v; return render(); }
     if ((a = attr(t, "data-what"))) { S.pick.what = S.pick.what === a.v ? null : a.v; return render(); }
     if ((a = attr(t, "data-mode"))) { S.pick.mode = a.v; return render(); }
@@ -580,6 +668,8 @@
         if (c) { S.data = c.widget; S.weather = c.weather; S.syncedAt = c.syncedAt; }
         var p = root.PPMock && root.PPMock.params;
         if (p && p.view) S.view = p.view;
+        if (p && p.ag) S.ag.mode = p.ag;
+        if (p && p.theme) S.prefs.theme = p.theme;
         if (p && p.pick) { S.pick.subject = p.pick; S.pick.what = p.what || null; S.pick.mode = p.mode || "chrono"; }
         render();
         if (!(p && p.offline)) sync(function () { if (p && p.view) { S.view = p.view; render(); } });
@@ -597,7 +687,11 @@
       S.prompt = false;
       S.pick = { subject: o.pick || null, what: o.what || null, mode: o.mode || "chrono", minutes: 30 };
       S.view = o.view || "home";
+      S.ag = { mode: o.ag || "3", offset: 0 };
+      if (o.theme) S.prefs.theme = o.theme;
       render();
+    },
+    setTheme: function (name) { S.prefs.theme = name; B.call("store.set", { key: "prefs", value: S.prefs }); render();
     }
   };
 })(this);

@@ -8,8 +8,9 @@ const root = path.resolve(import.meta.dirname, "..");
 const r = (p) => readFileSync(path.join(root, p), "utf8");
 
 // CSS de l'appli, limité à #app pour ne pas toucher la page autour.
-const appCss = r("ui/css/app.css")
+const appCss = (r("ui/css/app.css") + "\n" + r("ui/css/themes.css"))
   .replace(/@font-face[^\n]*\n/g, "")
+  .replace(/"Newsreader Display"/g, '"Newsreader"')
   .replace(/^\* \{/m, ":where(#app, #app *) {")
   .replace(/^html, body \{[^\n]*\n/m, "")
   .replace(/^body \{[^\n]*\n/m, "")
@@ -26,7 +27,9 @@ const SCENES = [
   ["veille-soir", "Veille · soir", "Posée à 22h14 : demain", { now: "2026-11-25T22:14", view: "sleep" }],
   ["session", "Session libre", "Matière, précision, go", { now: "2026-11-25T20:02", view: "session" }],
   ["chrono", "Chrono", "47 min de droit", { now: "2026-11-25T20:49", view: "running", focus: 47 }],
-  ["agenda", "Agenda", "3 jours", { now: "2026-11-25T10:36", view: "agenda" }],
+  ["ce-soir", "Ce soir", "Étude ou maison, programme", { now: "2026-11-25T18:40", view: "soir" }],
+  ["agenda", "Agenda", "3 jours, avec flèches", { now: "2026-11-25T10:36", view: "agenda" }],
+  ["agenda-7", "Agenda · 7 jours", "La semaine à l'horizontale", { now: "2026-11-25T10:36", view: "agenda", ag: "7" }],
   ["devoirs", "Devoirs", "Un tap pour cocher", { now: "2026-11-25T10:36", view: "devoirs" }],
   ["echeances", "Échéances", "DS, khôlles, CB", { now: "2026-11-25T10:36", view: "echeances" }],
   ["plus", "Plus", "Applis et réglages", { now: "2026-11-25T10:36", view: "plus" }],
@@ -37,7 +40,7 @@ const page = `<title>Planning+ Kindle</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700&family=Google+Sans:wght@400;500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,500&family=JetBrains+Mono:wght@500;700&family=Caveat:wght@600&display=swap">
 <style>
 /* Mise en page : la Kindle à gauche, les scènes à droite (empilées sur téléphone). */
 :root {
@@ -61,6 +64,8 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font); }
 .pk-screen { background: #fff; border-radius: 4px; overflow: hidden; }
 .pk-side h2 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
 .pk-scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pk-styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 520px) { .pk-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pk-scene { text-align: left; font: inherit; color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-radius: 14px; padding: 11px 13px; cursor: pointer; }
 .pk-scene b { display: block; font-size: 14px; font-weight: 600; }
 .pk-scene span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -86,6 +91,13 @@ ${appCss}
       <div class="pk-scenes" id="pk-scenes">
         ${SCENES.map(([id, t, s], i) => `<button class="pk-scene" type="button" id="scene-${id}" data-i="${i}" aria-pressed="${i === 0}"><b>${t}</b><span>${s}</span></button>`).join("\n        ")}
       </div>
+      <h2 style="margin-top:22px">Style</h2>
+      <div class="pk-styles" id="pk-styles">
+        <button class="pk-scene" type="button" id="style-apple" data-theme="apple" aria-pressed="true"><b>A · Actuel</b><span>Inter</span></button>
+        <button class="pk-scene" type="button" id="style-google" data-theme="google" aria-pressed="false"><b>B · Google</b><span>Google Sans</span></button>
+        <button class="pk-scene" type="button" id="style-journal" data-theme="journal" aria-pressed="false"><b>C · Journal</b><span>Newsreader</span></button>
+        <button class="pk-scene" type="button" id="style-mono" data-theme="mono" aria-pressed="false"><b>D · Mono</b><span>JetBrains Mono</span></button>
+      </div>
       <div class="pk-notes">
         <p><b>Ce que tu vois</b> est rendu en niveaux de gris, à la taille d'une Paperwhite. Sur la Kindle, l'écran ne change qu'à la minute.</p>
         <ul>
@@ -103,14 +115,21 @@ ${appCss}
 <script>
 (function () {
   var SCENES = ${JSON.stringify(SCENES.map((s) => s[3]))};
-  var buttons = document.querySelectorAll(".pk-scene");
+  var buttons = document.querySelectorAll("#pk-scenes .pk-scene");
   function pick(i) {
     PPApp.demo(SCENES[i]);
     for (var k = 0; k < buttons.length; k++) buttons[k].setAttribute("aria-pressed", String(k === i));
   }
   document.getElementById("pk-scenes").addEventListener("click", function (e) {
     var b = e.target.closest(".pk-scene");
-    if (b) pick(Number(b.getAttribute("data-i")));
+    if (b && b.hasAttribute("data-i")) pick(Number(b.getAttribute("data-i")));
+  });
+  var styles = document.querySelectorAll("#pk-styles .pk-scene");
+  document.getElementById("pk-styles").addEventListener("click", function (e) {
+    var b = e.target.closest(".pk-scene");
+    if (!b) return;
+    PPApp.setTheme(b.getAttribute("data-theme"));
+    for (var k = 0; k < styles.length; k++) styles[k].setAttribute("aria-pressed", String(styles[k] === b));
   });
   PPApp.start();
   setTimeout(function () { pick(0); }, 50);

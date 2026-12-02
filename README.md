@@ -36,4 +36,4 @@ On peut aussi ouvrir `ui/index.html` dans un navigateur. Un faux natif sert alor
 - [BUILD](docs/BUILD.md) : compilation pour ARM
 - [VALIDATION](docs/VALIDATION.md) : ce qui reste à vérifier sur l'appareil, dans l'ordre
 
-Police Inter (SIL Open Font License 1.1). La liaison `native/vapi/webkit-1.0.vapi` vient du projet Vala (LGPL 2.1).
+Polices Inter, Caveat, Google Sans, Newsreader et JetBrains Mono (SIL Open Font License 1.1, versions statiques allégées en latin). La liaison `native/vapi/webkit-1.0.vapi` vient du projet Vala (LGPL 2.1).

@@ -41,8 +41,26 @@
   function base() { return params.now ? new Date(params.now).getTime() : Date.now(); }
 
   var doneIds = {};
+  // Les données d'exemple couvrent 5 jours : on ajoute lundi 30 et mardi 1er pour la vue semaine.
+  function ev(day, a, b, short, kind, loc) {
+    var m = function (hm) { return Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3)); };
+    return { id: day + a, title: short, short: short, kind: kind || "cours", start: day + "T" + a + ":00+01:00", end: day + "T" + b + ":00+01:00",
+      startLabel: a.replace(":", "h"), endLabel: b.replace(":", "h"), startMin: m(a), endMin: m(b), location: loc || "Salle 113" };
+  }
+  var EXTRA = [
+    { date: "2026-11-30", label: "Lundi 30", short: "lun. 30", events: [
+      ev("2026-11-30", "08:00", "12:00", "DS Philo N°2", "ds"), ev("2026-11-30", "13:25", "15:15", "Droit"),
+      ev("2026-11-30", "15:30", "16:15", "Anglais LV1"), ev("2026-11-30", "16:15", "17:15", "Khôlle Anglais", "kholle", "Salle 455") ],
+      sessions: [{ id: "s30", kind: "etude", status: "prevue", startLabel: "20h00", endLabel: "21h30", startMin: 1200, endMin: 1290 }] },
+    { date: "2026-12-01", label: "Mardi 1", short: "mar. 1", events: [
+      ev("2026-12-01", "08:00", "09:50", "Economie"), ev("2026-12-01", "10:05", "11:55", "Maths Info"),
+      ev("2026-12-01", "13:00", "14:50", "Droit"), ev("2026-12-01", "15:05", "16:25", "Espagnol LV2") ],
+      sessions: [{ id: "s01", kind: "maison", status: "prevue", startLabel: "20h30", endLabel: "22h00", startMin: 1230, endMin: 1320 }] }
+  ];
+
   function sample() {
     var d = JSON.parse(JSON.stringify(root.SAMPLE_WIDGET_DATA.data));
+    d.days = d.days.concat(JSON.parse(JSON.stringify(EXTRA)));
     d.homework = d.homework.filter(function (h) { if (doneIds[h.id]) { d.homeworkCounts.open--; if (h.overdue) d.homeworkCounts.overdue--; } return !doneIds[h.id]; });
     if (params.focus) d.focus = { running: true, label: "Droit", subject: "droit", startedAt: base() - Number(params.focus) * 60000 };
     return d;
