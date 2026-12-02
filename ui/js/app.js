@@ -833,12 +833,18 @@
       document.body.style.height = VH + "px";
       app.style.width = "824px";
       app.style.height = "618px";
+      // Préfixes -webkit- : le WebKit de la Kindle (5.18) ignore la version sans préfixe.
+      var tf = "translate(0px," + (824 * k).toFixed(2) + "px) rotate(-90deg) scale(" + k.toFixed(4) + ")";
+      app.style.webkitTransformOrigin = "0 0";
       app.style.transformOrigin = "0 0";
-      app.style.transform = "translate(0px," + (824 * k).toFixed(2) + "px) rotate(-90deg) scale(" + k.toFixed(4) + ")";
+      app.style.webkitTransform = tf;
+      app.style.transform = tf;
       return;
     }
     app.style.transform = "";
     app.style.transformOrigin = "";
+    app.style.webkitTransform = "";
+    app.style.webkitTransformOrigin = "";
     document.body.style.width = "";
     document.body.style.height = "";
     app.style.width = "618px";
