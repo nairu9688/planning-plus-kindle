@@ -460,7 +460,7 @@ svg { display: inline-block; }
 .ls { position: absolute; left: 0; top: 30px; width: 824px; height: 488px; }
 .ls-head { position: absolute; left: 24px; top: 0; width: 776px; }
 .ls-title { font-family: "Inter Display", "Inter", sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: #000; }
-.ls-trio { position: absolute; left: 24px; top: 70px; width: 776px; height: 68px; }
+.ls-trio { position: absolute; left: 24px; top: 72px; width: 776px; height: 64px; }
 .ls-trio .c { height: 68px; }
 .ls-card { position: absolute; margin: 0; padding: 10px 14px; overflow: hidden; }
 .ls-card.ink { background: #000; color: #fff; }
@@ -509,10 +509,14 @@ svg { display: inline-block; }
 
 /* Paysage : blocs espacés (plus de bords collés) */
 .land .ls-trio { background: none; border-collapse: separate; border-spacing: 12px 0; margin: 0 0 0 -12px; width: 800px; }
-.land .ls-trio .c { background: #f2f2f7; border-radius: 16px; border-left: 0; padding: 10px 14px; height: 68px; }
+.land .ls-trio .c { background: #f2f2f7; border-radius: 16px; border-left: 0; padding: 9px 14px; height: 64px; }
 .land .ls-trio .c.ink { background: #000; }
 .theme-google.land .ls-trio .c { background: #eef0f2; border-radius: 20px; }
 .theme-google.land .ls-trio .c.ink { background: #202124; }
 .land .ls-card.mini-sch { top: 156px; }
 .land .ls-pi1 { left: 412px; top: 412px; }
 .land .ls-pi2 { left: 614px; top: 412px; }
+
+.land .ls-card { padding: 12px 16px; }
+.land .ls-card .list .it + .it { border-top-color: #d1d1d6; }
+.land .ls-card .list .it { padding: 6px 0; }
