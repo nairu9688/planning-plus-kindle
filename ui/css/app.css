@@ -401,3 +401,34 @@ svg { display: inline-block; }
 .sleep .date { font-size: 36px; }
 .sl-wx { width: 150px; }
 .card.due { overflow: hidden; }
+
+/* ===== Grand texte : écrans 600 px (Kindle 10e gén.), activé par app.js (body.big) ===== */
+.big .status { font-size: 14px; }
+.big .eyebrow { font-size: 12px !important; }
+.big .sub, .big .head-home .sub { font-size: 15px; }
+.big .trio .t { font-size: 19px; }
+.big .trio .m, .big .duo .m { font-size: 14px; }
+.big .duo .t { font-size: 17px; }
+.big .sch-ev { font-size: 12px; }
+.big .sch-sm .sch-ev { font-size: 13px; padding: 2px 5px; }
+.big .sch-dh { font-size: 14px; }
+.big .sch-hr span { font-size: 11px; }
+.big .list .tx { font-size: 16px; }
+.big .list .tx .s { font-size: 13px; }
+.big .list .rt { font-size: 13px; }
+.big .card.due .list .tx { font-size: 15px; }
+.big .card.due .list .rt { font-size: 12px; }
+.big .pi { font-size: 23px; }
+.big .dock .lb { font-size: 13px; }
+.big .chip { font-size: 15px; }
+.big .seg > div { font-size: 15px; }
+.big .tile .nm { font-size: 14px; }
+.big .tile .wk { font-size: 12px; }
+.big .ex .m { font-size: 13px; }
+.big .rows .rw > div { font-size: 16px; }
+.big .sl-wx span, .big .due-tile .s { font-size: 14px; }
+.big .sl-band { font-size: 16px; }
+.big .sch-lg .sch-ev { font-size: 13px; }
+.big .wk-ev { font-size: 11px; }
+.big .wk-d { font-size: 14px; }
+.big .ag-legend { font-size: 12px; }

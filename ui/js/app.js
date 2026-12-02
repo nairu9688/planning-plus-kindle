@@ -295,8 +295,8 @@
     h += "</div>";
 
     // 3. Mini planning 3 jours
-    var pd = L.pageDays(d.days, t, 0, 3);
-    h += '<div class="card mini-sch" data-go="agenda"><div class="card-h"><div class="eyebrow">3 jours</div><div class="r">Agenda ›</div></div>' + schedule(pd.days, { w: 546, h: 196, size: "sm", nowLine: true, badges: L.dayBadges(d) }) + "</div>";
+    var nd = S.big ? 2 : 3, pd = L.pageDays(d.days, t, 0, nd);
+    h += '<div class="card mini-sch" data-go="agenda"><div class="card-h"><div class="eyebrow">' + nd + ' jours</div><div class="r">Agenda ›</div></div>' + schedule(pd.days, { w: 546, h: 196, size: "sm", nowLine: true, badges: L.dayBadges(d) }) + "</div>";
 
     // 4. Post-its + à rendre
     var notes = d.notes || [], hw = (d.homework || []).slice(0, 3);
@@ -651,6 +651,10 @@
       return;
     }
     var w = root.innerWidth || 618, z = w / 618;
+    // Écran 600 px (Kindle 10e gén., 167 ppp) : mode grand texte.
+    var p = root.PPMock && root.PPMock.params;
+    S.big = w <= 700 || !!(p && p.big);
+    if (S.big) document.body.className += " big";
     document.body.style.zoom = z;
     document.getElementById("app").style.height = Math.round((root.innerHeight || 824) / z) + "px";
   }
