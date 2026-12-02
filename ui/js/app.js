@@ -623,9 +623,9 @@
       schedule(pd.days, { w: 364, h: 204, size: "sm", nowLine: true, badges: L.dayBadges(d), range: { h0: 8, h1: 20 } }) + "</div>";
     var notes = d.notes || [];
     if (notes.length) {
-      h += '<div style="position:absolute;left:412px;top:408px;width:186px">' + postit(notes[0], 0, 84) + "</div>";
-      if (notes.length > 1) h += '<div style="position:absolute;left:614px;top:408px;width:186px">' + postit(notes[1], 1, 84) + "</div>";
-    } else h += '<div style="position:absolute;left:412px;top:408px;width:388px"><div class="pi t1" style="height:84px">Aucun post-it. Ajoute-les depuis Planning+.</div></div>';
+      h += '<div style="position:absolute;left:412px;top:414px;width:186px">' + postit(notes[0], 0, 84) + "</div>";
+      if (notes.length > 1) h += '<div style="position:absolute;left:614px;top:414px;width:186px">' + postit(notes[1], 1, 84) + "</div>";
+    } else h += '<div style="position:absolute;left:412px;top:414px;width:388px"><div class="pi t1" style="height:84px">Aucun post-it. Ajoute-les depuis Planning+.</div></div>';
 
     return h + "</div>" + dock("home") + toastHtml();
   }

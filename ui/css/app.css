@@ -506,3 +506,13 @@ svg { display: inline-block; }
 .ls-bn { font-family: "Inter Display", "Inter", sans-serif; font-size: 52px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; margin-top: 4px; }
 .land .ls-num { font-size: 30px; width: 90px; top: 20px; }
 .land .ls-txt { left: 104px; }
+
+/* Paysage : blocs espacés (plus de bords collés) */
+.land .ls-trio { background: none; border-collapse: separate; border-spacing: 12px 0; margin: 0 0 0 -12px; width: 800px; }
+.land .ls-trio .c { background: #f2f2f7; border-radius: 16px; border-left: 0; padding: 10px 14px; height: 68px; }
+.land .ls-trio .c.ink { background: #000; }
+.theme-google.land .ls-trio .c { background: #eef0f2; border-radius: 20px; }
+.theme-google.land .ls-trio .c.ink { background: #202124; }
+.land .ls-card.mini-sch { top: 156px; }
+.land .ls-pi1 { left: 412px; top: 412px; }
+.land .ls-pi2 { left: 614px; top: 412px; }
