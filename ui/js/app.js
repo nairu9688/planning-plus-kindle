@@ -26,7 +26,7 @@
     toast: null,
     prompt: false,
     ag: { mode: "3", offset: 0 },
-    prefs: { sleepScreen: true, openOnWake: true, autostart: false, theme: "apple" }
+    prefs: { sleepScreen: true, openOnWake: true, autostart: false, theme: "google" }
   };
 
   // ---------- Utilitaires ----------
@@ -93,7 +93,7 @@
           adoptServerFocus();
         }
         var c = S.config;
-        B.call("http", { method: "GET", url: L.openMeteoUrl(c.lat || 48.85, c.lon || 2.35) }, function (we, wr) {
+        B.call("http", { method: "GET", url: L.openMeteoUrl(c.lat || 48.80, c.lon || 2.13) }, function (we, wr) {
           var w = !we && wr && wr.status === 200 ? L.parseOpenMeteo(wr.json, now()) : null;
           if (w) S.weather = w;
           save();
@@ -538,7 +538,7 @@
 
   function render() {
     var el = document.getElementById("app");
-    el.innerHTML = '<div class="view theme-' + esc(S.prefs.theme || "apple") + '">' + (VIEWS[S.view] || homeView)() + "</div>";
+    el.innerHTML = '<div class="view theme-' + esc(S.prefs.theme || "google") + '">' + (VIEWS[S.view] || homeView)() + "</div>";
   }
 
   function go(v) {

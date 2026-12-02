@@ -93,8 +93,8 @@ ${appCss}
       </div>
       <h2 style="margin-top:22px">Style</h2>
       <div class="pk-styles" id="pk-styles">
-        <button class="pk-scene" type="button" id="style-apple" data-theme="apple" aria-pressed="true"><b>A · Actuel</b><span>Inter</span></button>
-        <button class="pk-scene" type="button" id="style-google" data-theme="google" aria-pressed="false"><b>B · Google</b><span>Google Sans</span></button>
+        <button class="pk-scene" type="button" id="style-apple" data-theme="apple" aria-pressed="false"><b>A · Inter</b><span>premier style</span></button>
+        <button class="pk-scene" type="button" id="style-google" data-theme="google" aria-pressed="true"><b>B · Google</b><span>style retenu</span></button>
         <button class="pk-scene" type="button" id="style-journal" data-theme="journal" aria-pressed="false"><b>C · Journal</b><span>Newsreader</span></button>
         <button class="pk-scene" type="button" id="style-mono" data-theme="mono" aria-pressed="false"><b>D · Mono</b><span>JetBrains Mono</span></button>
       </div>

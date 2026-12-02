@@ -6,9 +6,9 @@ api_base=https://planning-plus-two.vercel.app
 # Planning+ → Réglages → Tokens API → « Kindle »
 token=pp_xxxxxxxxxxxxxxxx
 # Météo (Open-Meteo, sans clé)
-city=Paris
-lat=48.85
-lon=2.35
+city=Versailles
+lat=48.8049
+lon=2.1204
 
 [apps]
 # id=nom | sous-titre | icône (book, cards, library, globe, flag, sync, home) | commande

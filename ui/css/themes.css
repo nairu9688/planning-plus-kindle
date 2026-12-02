@@ -158,3 +158,102 @@
 .theme-journal .duo .n-time + .x { margin-left: 98px; }
 .theme-journal .card.due .list .it, .theme-mono .card.due .list .it { padding: 6px 0; }
 .theme-mono .card.due .list .tx { font-size: 13px; }
+
+/* ===================== Google : tous les écrans ===================== */
+.theme-google .status { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .head-back .title-l { font-size: 30px; font-weight: 400; color: #202124; }
+.theme-google .back { width: 48px; height: 40px; font-size: 26px; text-align: center; border-radius: 20px; }
+.theme-google .head-back .act { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; color: #3c4043; }
+.theme-google .sec { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; font-size: 14px; color: #3c4043; }
+.theme-google .sec .muted { font-weight: 400; }
+.theme-google .muted { color: #5f6368; }
+
+/* Cartes : tonales, sans bordure, très arrondies */
+.theme-google .card, .theme-google .card.line { border: 0; background: #f1f3f4; border-radius: 24px; }
+.theme-google .card.ink { background: #202124; border-radius: 28px; }
+.theme-google .list .it + .it, .theme-google .rows .rw, .theme-google .ex { border-top-color: #dadce0; }
+.theme-google .list .tx .s, .theme-google .ex .m { color: #5f6368; }
+.theme-google .list .rt { color: #5f6368; font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .list .rt.warn { color: #202124; font-weight: 700; }
+.theme-google .ckb { border-color: #3c4043; }
+.theme-google .ckb.on { background: #202124; border-color: #202124; }
+.theme-google .ckb.sq { border-radius: 6px; }
+
+/* Boutons : pilules */
+.theme-google .cta { border-radius: 28px; font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; background: #202124; letter-spacing: 0; }
+.theme-google .cta.off { background: #dadce0; color: #80868b; }
+.theme-google .cta-2 { border-radius: 28px; border-color: #80868b; font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; color: #202124; }
+.theme-google .toast { border-radius: 24px; background: #303134; font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .sheet { border: 0; border-radius: 28px; background: #f1f3f4; -webkit-box-shadow: 0 4px 0 #dadce0; box-shadow: 0 4px 0 #dadce0; }
+.theme-google .field { border-color: #80868b; border-radius: 8px; font-family: "Google Sans", "Inter", sans-serif; }
+
+/* Boutons segmentés Material */
+.theme-google .seg { background: none; border: 1.5px solid #80868b; border-radius: 22px; padding: 0; }
+.theme-google .seg > div { border-radius: 0; font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; color: #3c4043; }
+.theme-google .seg > div + div { border-left: 1.5px solid #80868b; }
+.theme-google .seg > .sel { background: #dadce0; border: 0; color: #202124; }
+.theme-google .seg > .sel + div, .theme-google .seg > div + .sel { border-left: 1.5px solid #80868b; }
+.theme-google .seg > .sel:before { content: "✓ "; }
+.theme-google .seg-sm { border-radius: 18px; }
+
+/* Chips de filtre */
+.theme-google .chip { border-radius: 8px; border-color: #80868b; font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; color: #3c4043; padding: 8px 14px; }
+.theme-google .chip.sel { background: #dadce0; border-color: #dadce0; color: #202124; }
+.theme-google .chip.sel:before { content: "✓ "; }
+
+/* Session libre : tuiles tonales */
+.theme-google .tile { border-radius: 24px; background: #f1f3f4; border-color: #f1f3f4; }
+.theme-google .tile .mono { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; font-size: 32px; letter-spacing: -0.01em; }
+.theme-google .tile .nm { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .tile.sel { background: #202124; border-color: #202124; }
+.theme-google .tile .mini { height: 6px; border-radius: 3px; background: #dadce0; }
+.theme-google .tile .mini i { height: 6px; border-radius: 3px; }
+
+/* Chrono */
+.theme-google .run .subject { font-family: "Google Sans", "Inter", sans-serif; letter-spacing: 0.02em; font-weight: 500; }
+.theme-google .run .what { font-family: "Google Sans", "Inter", sans-serif; font-weight: 400; font-size: 24px; }
+.theme-google .ring .v { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; letter-spacing: -0.02em; font-size: 80px; }
+.theme-google .run .goal { border-radius: 16px; background: #f1f3f4; font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; padding: 7px 14px; }
+
+/* Agenda : boutons icônes ronds */
+.theme-google .ag-nav .arrow { border: 0; background: #f1f3f4; border-radius: 20px; width: 48px; }
+.theme-google .ag-nav .arrow.off { background: none; color: #dadce0; }
+.theme-google .ag-nav .lbl { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .wk-row { border-top-color: #e8eaed; }
+.theme-google .wk-row.today { background: #f8f9fa; }
+.theme-google .wk-d b { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .ag-legend .lg { border-left: 0; border-radius: 4px; background: #dfe1e5; }
+.theme-google .ag-legend .lg.kh { background: #202124; }
+
+/* Échéances */
+.theme-google .ex .n b { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; letter-spacing: -0.02em; }
+.theme-google .ex .t { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .ex .g { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .bar { background: #dadce0; height: 6px; border-radius: 3px; }
+.theme-google .bar i { background: #202124; height: 6px; border-radius: 3px; }
+.theme-google .tag.inv { background: #202124; border-color: #202124; border-radius: 8px; padding: 2px 7px; }
+
+/* Plus : icônes d'applis rondes, interrupteurs Material */
+.theme-google .app-ic { border-radius: 28px; background: #e8eaed; }
+.theme-google .app-ic.ink { background: #202124; }
+.theme-google .app-lb { font-family: "Google Sans", "Inter", sans-serif; font-weight: 500; }
+.theme-google .rows .rw > div { font-family: "Google Sans", "Inter", sans-serif; }
+.theme-google .sw { width: 52px; height: 32px; border-radius: 16px; background: #e8eaed; border: 2px solid #80868b; }
+.theme-google .sw i { left: 6px; top: 6px; width: 16px; height: 16px; border-radius: 8px; background: #80868b; }
+.theme-google .sw.on { background: #202124; border-color: #202124; }
+.theme-google .sw.on i { left: 22px; top: 2px; width: 24px; height: 24px; border-radius: 12px; background: #fff; }
+
+/* Veille */
+.theme-google .sleep .kicker { text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 500; color: #5f6368; font-family: "Google Sans", "Inter", sans-serif; }
+.theme-google .sleep .date { font-weight: 500; letter-spacing: -0.01em; color: #202124; }
+.theme-google .sl-wx b { font-weight: 500; letter-spacing: -0.01em; }
+.theme-google .sl-wx span { color: #5f6368; }
+.theme-google .sl-band { background: #202124; border-radius: 28px; padding: 12px 20px; font-family: "Google Sans", "Inter", sans-serif; }
+.theme-google .sl-band b { font-weight: 500; }
+.theme-google .sl-band .r { font-weight: 500; }
+.theme-google .due-tile { border: 0; background: #f1f3f4; border-radius: 24px; padding: 12px 16px; }
+.theme-google .due-tile .k { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: #5f6368; font-family: "Google Sans", "Inter", sans-serif; }
+.theme-google .due-tile .v { font-weight: 500; }
+.theme-google .sl-foot { font-family: "Google Sans", "Inter", sans-serif; color: #5f6368; }
+.theme-google .rows .rw { padding: 9px 0; }
+.theme-google .apps .app-ic { width: 70px; height: 70px; padding-top: 15px; border-radius: 26px; }

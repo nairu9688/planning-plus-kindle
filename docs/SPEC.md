@@ -47,8 +47,8 @@ Quatre variantes, sur la même structure (`ui/css/themes.css`, réglage `prefs.t
 
 | Style | Police | Idée |
 |---|---|---|
-| `apple` (défaut) | Inter | Cartes grises arrondies, une carte noire par écran |
-| `google` | Google Sans | Material : cartes tonales séparées, pilules, barre de navigation à indicateur |
+| `apple` | Inter | Cartes grises arrondies, une carte noire par écran |
+| `google` (**retenu, par défaut**) | Google Sans | Material : cartes tonales séparées, pilules, barre de navigation à indicateur |
 | `journal` | Newsreader | Liseuse / presse : filets, aucun aplat, titres serif, fiches bristol |
 | `mono` | JetBrains Mono | Bento technique : cadres épais, coins serrés, étiquettes en majuscules |
 

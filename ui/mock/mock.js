@@ -26,7 +26,7 @@
   }
 
   var WEATHER = {
-    city: "Paris",
+    city: "Versailles",
     current: { temperature: 7.4, code: 3 },
     min: 4, max: 9,
     hourly: [
@@ -96,7 +96,7 @@
     },
     config: {
       apiBase: "https://planning-plus.example",
-      lat: 48.85, lon: 2.35, city: "Paris",
+      lat: 48.8049, lon: 2.1204, city: "Versailles",
       apps: [
         { id: "koreader", name: "KOReader", sub: "Lire", icon: "book" },
         { id: "ranki", name: "Anki", sub: "Réviser", icon: "cards" },
