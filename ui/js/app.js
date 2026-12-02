@@ -27,7 +27,7 @@
     prompt: false,
     note: null,
     ag: { mode: "3", offset: 0 },
-    prefs: { sleepScreen: true, openOnWake: true, autostart: false, theme: "google", orientation: "portrait" }
+    prefs: { sleepScreen: true, openOnWake: true, autostart: false, theme: "google", orientation: "landscape" }
   };
 
   // ---------- Utilitaires ----------
@@ -872,7 +872,7 @@
       B.call("device.status", {}, function (e, st) { if (st) S.device = st; });
       B.call("store.get", { key: "queue" }, function (e, q) { S.queue = q || []; });
       B.call("store.get", { key: "focus" }, function (e, f) { S.focus = f || null; });
-      B.call("store.get", { key: "prefs" }, function (e, pr) { if (pr) for (var k in pr) S.prefs[k] = pr[k]; });
+      B.call("store.get", { key: "prefs" }, function (e, pr) { if (pr) for (var k in pr) S.prefs[k] = pr[k]; scale(); render(); });
       B.call("store.get", { key: "cache" }, function (e, c) {
         if (c) { S.data = c.widget; S.weather = c.weather; S.syncedAt = c.syncedAt; }
         var p = root.PPMock && root.PPMock.params;
