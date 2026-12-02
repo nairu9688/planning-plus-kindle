@@ -439,3 +439,70 @@ svg { display: inline-block; }
 .pi.pi-big { font-size: 40px; line-height: 1.15; min-height: 300px; padding: 34px 30px; -webkit-transform: rotate(-1deg); transform: rotate(-1deg); border: 1.5px solid #c7c7cc; }
 .big .pi.pi-big { font-size: 42px; }
 .note-big .cta-2 { background: #fff; }
+
+/* ===================== Paysage (cadre 824 × 618 tourné dans l'écran 600 × 800) ===================== */
+.land .view { width: 824px; height: 618px; }
+.land .dock { height: 92px; padding: 8px 14px 10px; }
+.land .dock .ic { width: 50px; height: 50px; border-radius: 14px; padding-top: 9px; }
+.land .dock .ic svg { width: 24px; height: 24px; }
+.land .dock .lb { font-size: 11px; margin-top: 3px; }
+.land .bottom { bottom: 104px; }
+.land .toast { bottom: 108px; }
+.land .ring { width: 220px; height: 220px; margin: 14px auto 0 auto; }
+.land .ring svg { width: 220px; height: 220px; }
+.land .ring .in { top: 72px; }
+.land .ring .v { font-size: 52px; }
+.land .run { padding-top: 8px; }
+.land .run .what { font-size: 20px; }
+.land .run .since { margin-top: 12px; }
+.land .head-back { padding-top: 2px; padding-bottom: 6px; }
+
+.ls { position: absolute; left: 0; top: 30px; width: 824px; height: 488px; }
+.ls-head { position: absolute; left: 24px; top: 0; width: 776px; }
+.ls-title { font-family: "Inter Display", "Inter", sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; color: #000; }
+.ls-trio { position: absolute; left: 24px; top: 70px; width: 776px; height: 68px; }
+.ls-trio .c { height: 68px; }
+.ls-card { position: absolute; margin: 0; padding: 10px 14px; overflow: hidden; }
+.ls-card.ink { background: #000; color: #fff; }
+.ls-card.ink .eyebrow { color: #aeaeb2; }
+.ls-num { position: absolute; left: 14px; top: 12px; width: 84px; font-family: "Inter Display", "Inter", sans-serif; font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.ls-num small { font-family: "Inter", sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.ls-txt { position: absolute; left: 100px; right: 14px; top: 10px; }
+.ls-txt .t { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-txt .m { font-size: 13px; margin-top: 2px; }
+.ls-txt .eyebrow { font-size: 10px; }
+.ls-card .list .it { padding: 4px 0; }
+.ls-card .list .tx { font-size: 14px; }
+.ls-card .list .rt { font-size: 11px; width: 60px; }
+.ls-card .card-h { margin-bottom: 4px; }
+.ls-card.mini-sch { padding: 8px 10px; }
+.ls-card.mini-sch .card-h { margin-bottom: 0; }
+
+/* Veille paysage */
+.ls-sleep { position: relative; padding: 0; height: 618px; }
+.ls-kick { position: absolute; left: 30px; top: 22px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6e6e73; }
+.ls-date { position: absolute; left: 30px; top: 40px; font-family: "Inter Display", "Inter", sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.03em; color: #000; white-space: nowrap; }
+.ls-wx { position: absolute; left: 30px; top: 84px; font-size: 16px; color: #3a3a3c; }
+.ls-wx b { font-size: 20px; color: #000; }
+.ls-sch { position: absolute; left: 20px; top: 116px; width: 520px; }
+.ls-band { position: absolute; left: 572px; top: 22px; width: 222px; height: 150px; background: #000; color: #fff; border-radius: 18px; padding: 14px 16px; }
+.ls-band .l1 { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #aeaeb2; }
+.ls-band .ev { font-family: "Inter Display", "Inter", sans-serif; font-size: 52px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; margin-top: 4px; }
+.ls-band .l2 { font-size: 16px; font-weight: 700; margin-top: 2px; }
+.ls-band .l3 { font-size: 12px; color: #d1d1d6; margin-top: 3px; }
+.ls-due { position: absolute; left: 572px; top: 190px; width: 222px; height: 110px; }
+.ls-pi1 { position: absolute; left: 572px; top: 318px; width: 222px; }
+.ls-pi2 { position: absolute; left: 572px; top: 424px; width: 222px; }
+.ls-pi1 .pi, .ls-pi2 .pi { height: 96px; font-size: 22px; margin: 0; }
+.ls-foot { position: absolute; left: 30px; right: 30px; bottom: 10px; display: table; width: 764px; font-size: 11px; color: #6e6e73; }
+.ls-foot > div { display: table-cell; }
+.ls-foot .r { text-align: right; }
+
+/* Plus paysage : deux colonnes */
+.ls-2col { display: table; width: 100%; table-layout: fixed; }
+.ls-c { display: table-cell; vertical-align: top; width: 50%; }
+.ls-c + .ls-c { padding-left: 16px; }
+.land .page { padding-top: 0; }
+.ls-bn { font-family: "Inter Display", "Inter", sans-serif; font-size: 52px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; margin-top: 4px; }
+.land .ls-num { font-size: 30px; width: 90px; top: 20px; }
+.land .ls-txt { left: 104px; }

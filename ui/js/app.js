@@ -27,7 +27,7 @@
     prompt: false,
     note: null,
     ag: { mode: "3", offset: 0 },
-    prefs: { sleepScreen: true, openOnWake: true, autostart: false, theme: "google" }
+    prefs: { sleepScreen: true, openOnWake: true, autostart: false, theme: "google", orientation: "portrait" }
   };
 
   // ---------- Utilitaires ----------
@@ -252,6 +252,7 @@
 
   // ---------- Accueil ----------
   function homeView() {
+    if (S.land) return homeLand();
     var d = view(), t = now();
     if (!d) return statusBar() + '<div class="page head"><div class="title-xl">Planning+</div><div class="sub">Première synchronisation… Active le wifi.</div></div>' + dock();
     var nn = L.nowNext(d.days, t);
@@ -408,13 +409,13 @@
     if (ag.mode === "7") {
       var wk = L.pageDays(d.days, t, 0, 7);
       h += '<div class="ag-nav"><div class="lbl">' + esc(wk.days.length ? wk.days[0].short + " – " + wk.days[wk.days.length - 1].short : "") + '</div><div class="muted hint">Touche un jour pour l\'ouvrir</div></div>';
-      h += weekRows(wk.days, { w: 570, h: 540, badges: badges });
+      h += weekRows(wk.days, { w: S.land ? 764 : 570, h: S.land ? 370 : 540, badges: badges });
     } else {
       var pd = L.pageDays(d.days, t, ag.offset, 3);
       ag.offset = pd.offset;
       var first = pd.days[0], last = pd.days[pd.days.length - 1];
       h += '<div class="ag-nav"><div class="arrow' + (pd.hasPrev ? "" : " off") + '" data-agstep="-1">‹</div><div class="lbl">' + esc(first ? first.short + " – " + last.short : "") + '</div><div class="arrow' + (pd.hasNext ? "" : " off") + '" data-agstep="1">›</div></div>';
-      h += schedule(pd.days, { w: 570, h: 540, size: "md", nowLine: true, badges: badges });
+      h += schedule(pd.days, { w: S.land ? 764 : 570, h: S.land ? 370 : 540, size: "md", nowLine: true, badges: badges });
     }
     h += '<div class="ag-legend"><span class="lg kh"></span>Khôlle <span class="lg dsb"></span>DS <span class="lg ses"></span>Session <span class="bdg">2</span>Devoirs à rendre</div>';
     return h + "</div>" + dock("agenda") + toastHtml();
@@ -443,7 +444,27 @@
   }
 
   // ---------- Échéances ----------
+  function echeancesLand() {
+    var d = view(), t = now();
+    var ds = (d && d.ds) || [], kh = (d && d.kholles) || [];
+    var h = statusBar() + '<div class="page">' + backHead("Échéances") + '<div class="ls-2col"><div class="ls-c">';
+    h += '<div class="sec" style="margin-top:0">DS</div><div class="card line">';
+    for (var i = 0; i < ds.length && i < 3; i++) {
+      var x = ds[i], ev = x.countdown ? x.countdown.evenings : L.daysUntil(x.start, t);
+      h += '<div class="ex"><div class="n"><b>' + ev + "</b><span>" + (ev > 1 ? "soirs" : "soir") + '</span></div><div><div class="t">' + esc(x.short) + '</div><div class="m">' + esc(x.dayLabel) + " · " + esc(x.time) + '</div></div><div class="g">' + (x.gauge != null ? Math.round(x.gauge * 100) + ' %<div class="bar"><i style="width:' + Math.round(x.gauge * 100) + '%"></i></div>' : '<span class="muted">—</span>') + "</div></div>";
+    }
+    h += '</div></div><div class="ls-c"><div class="sec" style="margin-top:0">Khôlles</div><div class="card line">';
+    for (var k = 0; k < kh.length && k < 2; k++) {
+      var y = kh[k], dl = L.daysUntil(y.start, t);
+      h += '<div class="ex"><div class="n"><b>' + (dl === 0 ? "Auj." : "J-" + dl) + '</b></div><div><div class="t">' + esc(y.subject) + " · " + esc(y.teacher || "") + '</div><div class="m">' + esc(y.dayLabel) + " · " + esc(y.time) + '</div></div><div class="g">' + (y.questionsToReview ? '<span class="tag inv">' + y.questionsToReview + " À REVOIR</span>" : "") + "</div></div>";
+    }
+    h += "</div>";
+    if (d && d.cb) h += '<div class="card ink" style="margin-top:10px"><div class="eyebrow">Concours blanc</div><div class="title-l" style="color:#fff;margin-top:2px;font-size:22px">' + esc(d.cb.name) + '</div><div class="muted" style="margin-top:2px">' + plural(d.cb.exams, "épreuve", "épreuves") + " · " + esc(d.cb.countdownText) + "</div></div>";
+    return h + "</div></div></div>" + dock("echeances") + toastHtml();
+  }
+
   function echeancesView() {
+    if (S.land) return echeancesLand();
     var d = view(), t = now();
     var h = statusBar() + '<div class="page">' + backHead("Échéances") + '<div class="sec" style="margin-top:0">DS</div><div class="card line">';
     var ds = (d && d.ds) || [];
@@ -464,6 +485,7 @@
 
   // ---------- Plus ----------
   function plusView() {
+    if (S.land) return plusLand();
     var apps = S.config.apps || [];
     var h = statusBar() + '<div class="page">' + backHead("Plus") + '<div class="card" style="padding:18px 8px"><div class="apps">';
     for (var i = 0; i < apps.length; i++) h += '<div data-app="' + apps[i].id + '"><span class="app-ic' + (i === 0 ? " ink" : "") + '">' + I(apps[i].icon, 40) + '</span><span class="app-lb">' + esc(apps[i].name) + '</span><span class="app-sb">' + esc(apps[i].sub || "") + "</span></div>";
@@ -476,6 +498,7 @@
     h += sw("sleepScreen", "Écran de veille Planning+");
     h += sw("openOnWake", "Ouvrir au réveil");
     h += sw("autostart", "Ouvrir au démarrage");
+    h += '<div class="rw" data-orient="1"><div>Affichage paysage</div><div class="v"><span class="sw' + (S.land ? " on" : "") + '"><i></i></span></div></div>';
     h += '<div class="rw" data-refresh="1"><div>Nettoyer l\'écran (flash)</div><div class="v">›</div></div>';
     h += '<div class="rw" data-exit="1"><div>Revenir à l\'accueil Kindle</div><div class="v">›</div></div>';
     h += "</div></div>";
@@ -487,6 +510,7 @@
     var d = view(), t = now();
     if (!d) return '<div class="sleep"><div class="date">Planning+</div></div>';
     var off = L.sleepMode(t) === "soir" && new Date(t).getHours() >= 5 ? 1 : 0;
+    if (S.land) return sleepLand(d, t, off);
     var dt = new Date(t), dayTs = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + off).getTime();
     var wx = S.weather, temp = "", wxl = "";
     if (wx) {
@@ -544,6 +568,124 @@
   }
 
   // ---------- Rendu et interactions ----------
+  // ---------- Paysage : mises en page 824 × 618 (cadre tourné dans l'écran portrait) ----------
+  // Le haut (barre d'état) est dans le flux ; le reste est positionné à partir de y = 30.
+  function homeLand() {
+    var d = view(), t = now();
+    if (!d) return statusBar() + '<div class="page head"><div class="title-xl">Planning+</div><div class="sub">Première synchronisation… Active le wifi.</div></div>' + dock();
+    var nn = L.nowNext(d.days, t), wx = L.weatherLine(S.weather, new Date(t).getHours());
+    var meta = [];
+    if (d.week) meta.push("Semaine " + esc(d.week));
+    if (d.streak) meta.push("série de " + d.streak + " j");
+    if (wx) meta.push(wx);
+
+    var h = statusBar() + '<div class="ls">';
+    h += '<div class="ls-head"><div class="eyebrow">' + L.greeting(t) + '</div><div class="ls-title">' + longDate(t) + '</div><div class="sub" style="font-size:14px;margin-top:2px">' + meta.join(" · ") + "</div></div>";
+
+    // Bandeau : maintenant · ensuite · ce soir
+    h += '<div class="trio ls-trio">';
+    if (S.focus) h += '<div class="c ink" data-go="running"><div class="eyebrow">Chrono · ' + esc(S.focus.label) + '</div><div class="t">' + L.timerLabel(t - S.focus.startedAt) + '</div><div class="m">' + esc(S.focus.description || "Session libre") + "</div></div>";
+    else if (nn.current) h += '<div class="c" data-go="agenda"><div class="eyebrow">Maintenant</div><div class="t">' + esc(tiny(nn.current.short || "Session")) + '</div><div class="m">→ ' + hLabel(nn.current.endMin) + (nn.current.location ? " · " + esc(nn.current.location) : "") + "</div></div>";
+    else h += '<div class="c" data-go="agenda"><div class="eyebrow">Maintenant</div><div class="t">Libre</div><div class="m">' + (nn.next ? "jusqu'à " + hLabel(nn.next.startMin) : "rien de prévu") + "</div></div>";
+    h += '<div class="c" data-go="agenda"><div class="eyebrow">Ensuite' + (nn.next ? " · " + hLabel(nn.next.startMin) : "") + '</div><div class="t">' + (nn.next ? esc(tiny(nn.next.short || "Session " + sesName(nn.next).toLowerCase())) : "—") + '</div><div class="m">' + (nn.next && nn.next.location ? esc(nn.next.location) : "&nbsp;") + "</div></div>";
+    var tn = d.tonight;
+    if (tn) {
+      var items = tn.items || [], done = 0;
+      for (var i = 0; i < items.length; i++) if (items[i].done) done++;
+      h += '<div class="c" data-go="soir"><div class="eyebrow">Ce soir · ' + esc(tn.startLabel) + '</div><div class="t">' + (tn.mode === "maison" ? "Maison" : "Étude") + '</div><div class="m">' + (items.length ? done + "/" + items.length + " fait ›" : "jusqu'à " + esc(tn.endLabel)) + "</div></div>";
+    } else h += '<div class="c"><div class="eyebrow">Ce soir</div><div class="t">Libre</div><div class="m">pas de session</div></div>';
+    h += "</div>";
+
+    // Colonne gauche : DS, khôlle, à rendre
+    var ds = L.heroExam(d), kh = (d.kholles || [])[0], hw = (d.homework || []).slice(0, 3);
+    if (ds) {
+      var ev = ds.countdown ? ds.countdown.evenings : L.daysUntil(ds.start, t);
+      h += '<div class="card ls-card ink" data-go="echeances" style="left:24px;top:156px;width:372px;height:76px">' +
+        '<div class="ls-num">' + ev + "<small>" + (ev > 1 ? " soirs" : " soir") + '</small></div>' +
+        '<div class="ls-txt"><div class="eyebrow">DS · ' + esc(ds.dayLabel) + '</div><div class="t">' + esc(ds.short) + "</div>" +
+        (ds.gauge != null ? '<div class="bar thin"><i style="width:' + Math.round(ds.gauge * 100) + '%"></i></div>' : "") + "</div></div>";
+    }
+    if (kh) {
+      var kdl = L.daysUntil(kh.start, t);
+      h += '<div class="card ls-card" data-go="echeances" style="left:24px;top:240px;width:372px;height:76px">' +
+        '<div class="ls-num">' + (kdl === 0 ? esc(kh.time) : "J-" + kdl) + '</div>' +
+        '<div class="ls-txt"><div class="eyebrow">Khôlle · ' + (kdl === 0 ? "aujourd'hui" : kdl === 1 ? "demain" : esc(kh.dayLabel)) + '</div><div class="t">' + esc(tiny(kh.subject)) + (kh.teacher ? " · " + esc(kh.teacher) : "") + "</div>" +
+        (kh.questionsToReview ? '<div class="m"><b>' + plural(kh.questionsToReview, "question", "questions") + "</b> à revoir</div>" : kh.location ? '<div class="m">' + esc(kh.location) + "</div>" : "") + "</div></div>";
+    }
+    h += '<div class="card line ls-card" style="left:24px;top:324px;width:372px;height:172px"><div class="card-h"><div class="eyebrow">À rendre</div><div class="r" data-go="devoirs">' + (d.homeworkCounts ? d.homeworkCounts.open : hw.length) + ' ›</div></div><div class="list">';
+    for (var j = 0; j < hw.length; j++) h += hwItem(hw[j], true);
+    if (!hw.length) h += '<div class="muted">Rien à rendre.</div>';
+    h += "</div></div>";
+
+    // Colonne droite : planning 3 jours, post-its
+    var pd = L.pageDays(d.days, t, 0, 3);
+    h += '<div class="card line ls-card mini-sch" data-go="agenda" style="left:412px;top:156px;width:388px;height:240px"><div class="card-h"><div class="eyebrow">3 jours</div><div class="r">Agenda ›</div></div>' +
+      schedule(pd.days, { w: 364, h: 204, size: "sm", nowLine: true, badges: L.dayBadges(d), range: { h0: 8, h1: 20 } }) + "</div>";
+    var notes = d.notes || [];
+    if (notes.length) {
+      h += '<div style="position:absolute;left:412px;top:408px;width:186px">' + postit(notes[0], 0, 84) + "</div>";
+      if (notes.length > 1) h += '<div style="position:absolute;left:614px;top:408px;width:186px">' + postit(notes[1], 1, 84) + "</div>";
+    } else h += '<div style="position:absolute;left:412px;top:408px;width:388px"><div class="pi t1" style="height:84px">Aucun post-it. Ajoute-les depuis Planning+.</div></div>';
+
+    return h + "</div>" + dock("home") + toastHtml();
+  }
+
+  function sleepLand(d, t, off) {
+    var dt = new Date(t), dayTs = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + off).getTime();
+    var wx = S.weather, temp = "", wxl = "";
+    if (wx) {
+      if (off && wx.tomorrow) { temp = wx.tomorrow.max + "°"; wxl = wx.tomorrow.min + "° au matin · " + L.weatherLabel(wx.tomorrow.code); }
+      else if (wx.current) { temp = Math.round(wx.current.temperature) + "°"; wxl = L.weatherLine(wx, dt.getHours()).replace(/^[^·]*· /, ""); }
+    }
+    var h = '<div class="sleep ls-sleep">';
+    h += '<div class="ls-kick">' + (off ? "Demain" : "Aujourd'hui") + '</div><div class="ls-date">' + longDate(dayTs) + "</div>";
+    if (temp) h += '<div class="ls-wx"><b>' + temp + "</b> " + esc(wxl) + "</div>";
+    var pd = L.pageDays(d.days, t, off, 3);
+    h += '<div class="ls-sch">' + schedule(pd.days, { w: 520, h: 430, size: "lg", nowLine: !off, badges: L.dayBadges(d), range: L.hourRange(pd.days) }) + "</div>";
+
+    // Colonne droite
+    if (S.focus) {
+      h += '<div class="ls-band"><div class="l1">Session en cours</div><div class="l2">' + esc(S.focus.label) + '</div><div class="l3">' + L.timerLabel(t - S.focus.startedAt) + " · depuis " + clock(S.focus.startedAt) + "</div></div>";
+    } else {
+      var ds = L.heroExam(d);
+      if (ds) {
+        var ev = ds.countdown ? ds.countdown.evenings : L.daysUntil(ds.start, t);
+        h += '<div class="ls-band"><div class="l1">' + (ev > 1 ? "soirs" : "soir") + ' avant</div><div class="ls-bn">' + ev + '</div><div class="l2">' + esc(ds.short) + '</div><div class="l3">' + esc(ds.dayLabel) + " · " + esc(ds.time) + (ds.gauge != null ? " · prépa " + Math.round(ds.gauge * 100) + " %" : "") + "</div></div>";
+      }
+    }
+    var c = d.homeworkCounts || { open: 0, overdue: 0 }, soon = (d.homework || []).slice(0, 2);
+    h += '<div class="due-tile ls-due"><div class="k">À rendre</div><div class="v">' + c.open + (c.overdue ? "<small>" + c.overdue + " en retard</small>" : "") + "</div>";
+    for (var i = 0; i < soon.length; i++) h += '<div class="s">' + esc(short(soon[i].title, 24)) + "</div>";
+    h += "</div>";
+    var notes = d.notes || [];
+    if (notes.length) h += '<div class="ls-pi1">' + postit(notes[0], 0, 96) + "</div>";
+    if (notes.length > 1) h += '<div class="ls-pi2">' + postit(notes[1], 1, 96) + "</div>";
+    h += '<div class="ls-foot"><div>Planning+ · mis à jour à ' + clock(t) + '</div><div class="r">Réveille la Kindle pour ouvrir</div></div>';
+    return h + "</div>";
+  }
+
+  function plusLand() {
+    var apps = S.config.apps || [];
+    var h = statusBar() + '<div class="page">' + backHead("Plus") + '<div class="ls-2col"><div class="ls-c">';
+    h += '<div class="card" style="padding:12px 8px"><div class="apps">';
+    for (var i = 0; i < apps.length; i++) h += '<div data-app="' + apps[i].id + '"><span class="app-ic' + (i === 0 ? " ink" : "") + '">' + I(apps[i].icon, 34) + '</span><span class="app-lb">' + esc(apps[i].name) + "</span></div>";
+    h += '</div></div><div class="sec">Planning+</div><div class="card line rows">';
+    h += '<div class="rw" data-sync="1"><div>Synchroniser</div><div class="v">' + L.freshness(S.syncedAt, now()) + " ›</div></div>";
+    h += '<div class="rw"><div>En attente</div><div class="v">' + (S.queue.length ? S.queue.length : "aucune") + "</div></div>";
+    h += '<div class="rw" data-go="echeances"><div>DS et khôlles</div><div class="v">›</div></div>';
+    h += '</div></div><div class="ls-c">';
+    function sw(key, txt) { return '<div class="rw" data-pref="' + key + '"><div>' + txt + '</div><div class="v"><span class="sw' + (S.prefs[key] ? " on" : "") + '"><i></i></span></div></div>'; }
+    h += '<div class="sec" style="margin-top:0">Kindle</div><div class="card line rows">';
+    h += sw("sleepScreen", "Écran de veille");
+    h += sw("openOnWake", "Ouvrir au réveil");
+    h += sw("autostart", "Ouvrir au démarrage");
+    h += '<div class="rw" data-orient="1"><div>Affichage paysage</div><div class="v"><span class="sw on"><i></i></span></div></div>';
+    h += '<div class="rw" data-refresh="1"><div>Nettoyer l\'écran</div><div class="v">›</div></div>';
+    h += '<div class="rw" data-exit="1"><div>Accueil Kindle</div><div class="v">›</div></div>';
+    h += "</div></div></div></div>";
+    return h + dock("plus") + toastHtml();
+  }
+
   var VIEWS = { home: homeView, session: sessionView, running: runningView, agenda: agendaView, soir: soirView, devoirs: devoirsView, echeances: echeancesView, plus: plusView, sleep: sleepView };
 
   function render() {
@@ -606,6 +748,12 @@
       return render();
     }
     if ((a = attr(t, "data-exit"))) return B.call("app.exit", {});
+    if ((a = attr(t, "data-orient"))) {
+      S.prefs.orientation = S.prefs.orientation === "landscape" ? "portrait" : "landscape";
+      B.call("store.set", { key: "prefs", value: S.prefs });
+      scale();
+      return render();
+    }
     if ((a = attr(t, "data-go"))) return go(a.v);
   }
 
@@ -643,7 +791,7 @@
   /** Relit cache, chrono, file et préférences écrits par l'écran principal. */
   function reload(done) {
     var left = 4;
-    function one() { if (--left === 0 && done) done(); }
+    function one() { if (--left === 0) { scale(); if (done) done(); } }
     B.call("store.get", { key: "cache" }, function (e, c) { if (c) { S.data = c.widget; S.weather = c.weather; S.syncedAt = c.syncedAt; } one(); });
     B.call("store.get", { key: "focus" }, function (e, f) { S.focus = f || null; one(); });
     B.call("store.get", { key: "queue" }, function (e, q) { S.queue = q || []; one(); });
@@ -668,29 +816,43 @@
 
   function scale() {
     var app = document.getElementById("app");
-    if (root.PP_EMBED) {
-      // Intégré dans une page (aperçu en ligne) : on met à l'échelle le cadre, pas la page.
-      app.style.zoom = app.parentNode.clientWidth / 618;
-      app.style.height = "824px";
-      return;
-    }
-    if (root.PP_SLEEP_ONLY) {
-      // Écran de veille : fenêtre de 600 × 800 px exactement (Kindle 10e gén.), sans échelle dérivée de la fenêtre.
-      document.body.style.zoom = 600 / 618;
-      document.getElementById("app").style.height = "824px";
-      return;
-    }
-    var w = root.innerWidth || 618, z = w / 618;
-    // Écran 600 px (Kindle 10e gén., 167 ppp) : mode grand texte.
+    var land = S.prefs.orientation === "landscape";
+    S.land = land;
     var p = root.PPMock && root.PPMock.params;
-    S.big = w <= 700 || !!(p && p.big);
-    if (S.big) document.body.className += " big";
+    var VW = root.innerWidth || 600, VH = root.innerHeight || 800;
+    if (root.PP_EMBED) { VW = app.parentNode.clientWidth || 600; VH = VW * 800 / 600; }
+    if (root.PP_SLEEP_ONLY) { VW = 600; VH = 800; }
+    S.big = VW <= 700 || !!(p && p.big);
+    document.body.className = (S.big ? "big " : "") + (land ? "land" : "");
+    if (land) {
+      // Paysage : le cadre 824 × 618 est tourné de -90° dans l'écran portrait. Rien n'est perdu.
+      var k = Math.min(VW / 618, VH / 824);
+      document.body.style.zoom = "";
+      // Le corps prend la taille de l'écran : sinon il prend la hauteur du cadre (618) et coupe le paysage.
+      document.body.style.width = VW + "px";
+      document.body.style.height = VH + "px";
+      app.style.width = "824px";
+      app.style.height = "618px";
+      app.style.transformOrigin = "0 0";
+      app.style.transform = "translate(0px," + (824 * k).toFixed(2) + "px) rotate(-90deg) scale(" + k.toFixed(4) + ")";
+      return;
+    }
+    app.style.transform = "";
+    app.style.transformOrigin = "";
+    document.body.style.width = "";
+    document.body.style.height = "";
+    app.style.width = "618px";
+    if (root.PP_EMBED) { app.style.zoom = VW / 618; app.style.height = "824px"; return; }
+    if (root.PP_SLEEP_ONLY) { document.body.style.zoom = 600 / 618; app.style.height = "824px"; return; }
+    var z = VW / 618;
     document.body.style.zoom = z;
-    document.getElementById("app").style.height = Math.round((root.innerHeight || 824) / z) + "px";
+    app.style.height = Math.round(VH / z) + "px";
   }
 
   root.PPApp = {
     start: function () {
+      var p0 = root.PPMock && root.PPMock.params;
+      if (p0 && p0.orient) S.prefs.orientation = p0.orient;
       scale();
       if (root.PP_SLEEP_ONLY) {
         // Fenêtre hors écran du natif : uniquement l'écran de veille, sans réseau ni minuterie.
