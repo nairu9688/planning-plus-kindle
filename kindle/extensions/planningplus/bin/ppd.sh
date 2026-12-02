@@ -31,12 +31,14 @@ on_sleep() {
     done
   fi
   [ -f "$PNG" ] || return
-  # Laisser Amazon dessiner son écran de veille, puis peindre le nôtre par-dessus.
-  usleep 700000
-  # FBInk : le nôtre, sinon celui de KOReader ; en dernier recours eips (fourni par la Kindle).
-  if [ -x "$EXT/bin/fbink" ]; then FB="$EXT/bin/fbink"; elif [ -x /mnt/us/koreader/fbink ]; then FB=/mnt/us/koreader/fbink; else FB=""; fi
-  if [ -n "$FB" ]; then "$FB" -q -c -f -g file="$PNG" >/dev/null 2>&1 || log "fbink a échoué"
-  else eips -f -g "$PNG" >/dev/null 2>&1 || log "eips a échoué"; fi
+  # Laisser Amazon dessiner son écran de veille, puis peindre le nôtre par-dessus (deux fois, au cas où
+  # Amazon repeint après nous). FBInk seulement s'il est fourni avec Planning+ : celui de KOReader est
+  # compilé sans prise en charge des images. Sinon eips, présent sur toutes les Kindle.
+  for wait in 700000 1800000; do
+    usleep $wait
+    if [ -x "$EXT/bin/fbink" ]; then "$EXT/bin/fbink" -q -c -f -g file="$PNG" >/dev/null 2>&1 || log "fbink a échoué"
+    else eips -f -g "$PNG" >/dev/null 2>&1 || log "eips a échoué"; fi
+  done
   log "veille dessinée"
 }
 

@@ -432,3 +432,10 @@ svg { display: inline-block; }
 .big .wk-ev { font-size: 11px; }
 .big .wk-d { font-size: 14px; }
 .big .ag-legend { font-size: 12px; }
+
+/* Post-it agrandi */
+.note-veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #fff; }
+.note-big { position: absolute; left: 30px; right: 30px; top: 150px; }
+.pi.pi-big { font-size: 40px; line-height: 1.15; min-height: 300px; padding: 34px 30px; -webkit-transform: rotate(-1deg); transform: rotate(-1deg); border: 1.5px solid #c7c7cc; }
+.big .pi.pi-big { font-size: 42px; }
+.note-big .cta-2 { background: #fff; }

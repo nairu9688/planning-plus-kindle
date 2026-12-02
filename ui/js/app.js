@@ -25,6 +25,7 @@
     config: { apps: [] },
     toast: null,
     prompt: false,
+    note: null,
     ag: { mode: "3", offset: 0 },
     prefs: { sleepScreen: true, openOnWake: true, autostart: false, theme: "google" }
   };
@@ -525,6 +526,15 @@
     return h;
   }
 
+  /** Post-it agrandi : lu en grand, rangé seulement sur demande. */
+  function noteSheet() {
+    if (!S.note || !S.data) return "";
+    var notes = S.data.notes || [], n = null;
+    for (var i = 0; i < notes.length; i++) if (notes[i].id === S.note) n = notes[i];
+    if (!n) { S.note = null; return ""; }
+    return '<div class="note-veil" data-note-close="1"></div><div class="note-big"><div class="pi pi-big">' + (n.pinned ? '<span class="pin"></span>' : "") + esc(n.content) + '</div><div class="cols" style="margin-top:18px"><div class="col"><div class="cta-2" data-note-close="1">Fermer</div></div><div class="col"><div class="cta" data-note-done="' + esc(n.id) + '">Ranger</div></div></div></div>';
+  }
+
   function toastHtml() { return S.toast ? '<div class="toast">' + esc(S.toast) + "</div>" : ""; }
   var toastTimer = null;
   function toast(msg) {
@@ -538,7 +548,7 @@
 
   function render() {
     var el = document.getElementById("app");
-    el.innerHTML = '<div class="view theme-' + esc(S.prefs.theme || "google") + '">' + (VIEWS[S.view] || homeView)() + "</div>";
+    el.innerHTML = '<div class="view theme-' + esc(S.prefs.theme || "google") + '">' + (VIEWS[S.view] || homeView)() + (S.view !== "sleep" ? noteSheet() : "") + "</div>";
   }
 
   function go(v) {
@@ -561,7 +571,9 @@
     if (S.view === "sleep") return go("home");
     if ((a = attr(t, "data-hw"))) return act({ type: "homework.done", id: a.v }, "Devoir coché ✓");
     if ((a = attr(t, "data-item"))) return act({ type: "item.toggle", id: a.v }, "Session mise à jour");
-    if ((a = attr(t, "data-note"))) return act({ type: "note.done", id: a.v }, "Post-it rangé");
+    if ((a = attr(t, "data-note-close"))) { S.note = null; return render(); }
+    if ((a = attr(t, "data-note-done"))) { S.note = null; return act({ type: "note.done", id: a.v }, "Post-it rangé"); }
+    if ((a = attr(t, "data-note"))) { S.note = a.v; return render(); }
     if ((a = attr(t, "data-agmode"))) { S.ag.mode = a.v; return render(); }
     if ((a = attr(t, "data-agstep"))) { S.ag.offset += Number(a.v); return render(); }
     if ((a = attr(t, "data-agoff"))) { S.ag.mode = "3"; S.ag.offset = Number(a.v); return render(); }
@@ -628,11 +640,23 @@
 
   // ---------- Événements Kindle ----------
   B.on("wake", function () { if (S.view === "sleep") S.view = "home"; render(); if (now() - (S.syncedAt || 0) > 60000) sync(); });
+  /** Relit cache, chrono, file et préférences écrits par l'écran principal. */
+  function reload(done) {
+    var left = 4;
+    function one() { if (--left === 0 && done) done(); }
+    B.call("store.get", { key: "cache" }, function (e, c) { if (c) { S.data = c.widget; S.weather = c.weather; S.syncedAt = c.syncedAt; } one(); });
+    B.call("store.get", { key: "focus" }, function (e, f) { S.focus = f || null; one(); });
+    B.call("store.get", { key: "queue" }, function (e, q) { S.queue = q || []; one(); });
+    B.call("store.get", { key: "prefs" }, function (e, pr) { if (pr) for (var k in pr) S.prefs[k] = pr[k]; one(); });
+  }
+
   B.on("sleep", function () {
-    // Le natif demande l'écran de veille : on le dessine, puis on prévient qu'il est prêt.
-    S.view = "sleep";
-    render();
-    setTimeout(function () { B.call("sleep.ready", {}); }, 300);
+    // Page hors écran : relire les dernières données, dessiner la veille, puis la faire capturer.
+    reload(function () {
+      S.view = "sleep";
+      render();
+      setTimeout(function () { B.call("sleep.ready", {}); }, 400);
+    });
   });
   B.on("network", function (up) { S.device.wifi = !!up; if (up) sync(); else render(); });
 
@@ -662,6 +686,13 @@
   root.PPApp = {
     start: function () {
       scale();
+      if (root.PP_SLEEP_ONLY) {
+        // Fenêtre hors écran du natif : uniquement l'écran de veille, sans réseau ni minuterie.
+        S.view = "sleep";
+        B.call("device.status", {}, function (e, st) { if (st) S.device = st; });
+        reload(render);
+        return;
+      }
       document.getElementById("app").onclick = onTap;
       B.call("config", {}, function (e, cfg) { if (cfg) S.config = cfg; });
       B.call("device.status", {}, function (e, st) { if (st) S.device = st; });
@@ -674,6 +705,7 @@
         if (p && p.view) S.view = p.view;
         if (p && p.ag) S.ag.mode = p.ag;
         if (p && p.theme) S.prefs.theme = p.theme;
+        if (p && p.note) S.note = p.note;
         if (p && p.pick) { S.pick.subject = p.pick; S.pick.what = p.what || null; S.pick.mode = p.mode || "chrono"; }
         render();
         if (!(p && p.offline)) sync(function () { if (p && p.view) { S.view = p.view; render(); } });

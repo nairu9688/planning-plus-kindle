@@ -33,7 +33,9 @@ namespace PlanningPlus {
     public class App : Window {
 
         // Champs non privés : un champ privé ferait générer g_type_add_instance_private (GLib 2.38).
-        internal WebKit.WebView web;
+        internal WebKit.WebView web;            // écran visible
+        internal WebKit.WebView sleepweb;       // écran de veille, dessiné hors écran
+        internal Gtk.OffscreenWindow sleepwin;
         internal KeyFile cfg = new KeyFile ();
         internal string ext_dir;
         internal Soup.SessionSync http;
@@ -52,47 +54,58 @@ namespace PlanningPlus {
             http.timeout = 20;
             http.user_agent = "PlanningPlusKindle/0.2";
 
-            web = new WebKit.WebView ();
-            var s = web.get_settings ();
-            s.enable_file_access_from_file_uris = true;
-            s.enable_universal_access_from_file_uris = true;
-            s.enable_default_context_menu = false;
-            s.enable_scripts = true;
-            s.default_encoding = "utf-8";
-
-            // Marque la page comme « native » avant tout script : bridge.js n'utilisera pas le faux natif.
-            web.window_object_cleared.connect ((frame, ctx, obj) => {
-                web.execute_script ("window.PP_NATIVE = true;");
-            });
-
-            web.navigation_policy_decision_requested.connect ((frame, request, action, decision) => {
-                var uri = request.get_uri ();
-                if (uri != null && uri.has_prefix ("pp://")) {
-                    decision.ignore ();
-                    handle (uri);
-                    return true;
-                }
-                return false;
-            });
-
+            web = make_view (false);
             add (web);
-            web.load_uri ("file://" + Path.build_filename (ext_dir, "ui", "index.html"));
             show_all ();
+
+            // L'écran de veille est rendu dans une fenêtre hors écran (GTK 2.20) : au moment de la mise
+            // en veille, l'écran d'Amazon recouvre déjà la fenêtre visible, dont la capture serait vide.
+            sleepwin = new Gtk.OffscreenWindow ();
+            sleepwin.set_default_size (get_screen ().get_width (), get_screen ().get_height ());
+            sleepweb = make_view (true);
+            sleepwin.add (sleepweb);
+            sleepwin.show_all ();
 
             Posix.signal (Posix.SIGUSR1, (sig) => { got_usr1 = 1; });
             Posix.signal (Posix.SIGUSR2, (sig) => { got_usr2 = 1; });
             Posix.signal (Posix.SIGTERM, (sig) => { got_term = 1; });
             GLib.Timeout.add (150, () => {
                 if (got_term == 1) { destroy (); return false; }
-                if (got_usr1 == 1) { got_usr1 = 0; present (); emit ("wake"); }
-                if (got_usr2 == 1) { got_usr2 = 0; emit ("sleep"); }
+                if (got_usr1 == 1) { got_usr1 = 0; present (); emit (web, "wake"); }
+                if (got_usr2 == 1) { got_usr2 = 0; emit (sleepweb, "sleep"); }
                 return true;
             });
         }
 
+        /** Une vue web reliée au pont ; sleep_only = page qui n'affiche que l'écran de veille. */
+        private WebKit.WebView make_view (bool sleep_only) {
+            var v = new WebKit.WebView ();
+            var s = v.get_settings ();
+            s.enable_file_access_from_file_uris = true;
+            s.enable_universal_access_from_file_uris = true;
+            s.enable_default_context_menu = false;
+            s.enable_scripts = true;
+            s.default_encoding = "utf-8";
+            // Marque la page comme « native » avant tout script : bridge.js n'utilisera pas le faux natif.
+            v.window_object_cleared.connect ((frame, ctx, obj) => {
+                v.execute_script (sleep_only ? "window.PP_NATIVE = true; window.PP_SLEEP_ONLY = true;" : "window.PP_NATIVE = true;");
+            });
+            v.navigation_policy_decision_requested.connect ((frame, request, action, decision) => {
+                var uri = request.get_uri ();
+                if (uri != null && uri.has_prefix ("pp://")) {
+                    decision.ignore ();
+                    handle (v, uri);
+                    return true;
+                }
+                return false;
+            });
+            v.load_uri ("file://" + Path.build_filename (ext_dir, "ui", "index.html"));
+            return v;
+        }
+
         // ---------- Pont ----------
 
-        private void handle (string uri) {
+        private void handle (WebKit.WebView v, string uri) {
             // pp://cmd?id=N&cle=valeur (valeurs encodées comme une URL)
             var rest = uri.substring (5);
             var q = rest.index_of ("?");
@@ -104,28 +117,28 @@ namespace PlanningPlus {
                     if (kv.length == 2) a.insert (kv[0], Uri.unescape_string (kv[1]) ?? "");
                 }
             }
-            dispatch (cmd, a.lookup ("id") ?? "0", a);
+            dispatch (v, cmd, a.lookup ("id") ?? "0", a);
         }
 
-        private void dispatch (string cmd, string id, HashTable<string, string> a) {
+        private void dispatch (WebKit.WebView v, string cmd, string id, HashTable<string, string> a) {
             try {
                 switch (cmd) {
-                    case "http":          do_http (id, a); break;
-                    case "store.get":     reply (id, null, store_get (arg (a, "key"))); break;
-                    case "store.set":     store_set (arg (a, "key"), arg (a, "value")); reply (id, null, "true"); break;
-                    case "device.status": reply (id, null, device_status ()); break;
-                    case "config":        reply (id, null, public_config ()); break;
-                    case "app.launch":    launch (arg (a, "id")); reply (id, null, "true"); break;
-                    case "app.exit":      reply (id, null, "true"); go_home (); break;
-                    case "screen.refresh": sh ("fbink -q -s -f"); reply (id, null, "true"); break;
-                    case "keyboard.show": lipc_set ("com.lab126.keyboard", "open", APP_ID + ":abc:1"); reply (id, null, "true"); break;
-                    case "keyboard.hide": lipc_set ("com.lab126.keyboard", "close", APP_ID); reply (id, null, "true"); break;
-                    case "sleep.ready":   snapshot (); reply (id, null, "true"); break;
-                    case "autostart.set": sh (Path.build_filename (ext_dir, "bin", "autostart.sh") + (arg (a, "on") == "true" ? " on" : " off")); reply (id, null, "true"); break;
-                    default:              reply (id, "commande inconnue : " + cmd, "null"); break;
+                    case "http":          do_http (v, id, a); break;
+                    case "store.get":     reply (v, id, null, store_get (arg (a, "key"))); break;
+                    case "store.set":     store_set (arg (a, "key"), arg (a, "value")); reply (v, id, null, "true"); break;
+                    case "device.status": reply (v, id, null, device_status ()); break;
+                    case "config":        reply (v, id, null, public_config ()); break;
+                    case "app.launch":    launch (arg (a, "id")); reply (v, id, null, "true"); break;
+                    case "app.exit":      reply (v, id, null, "true"); go_home (); break;
+                    case "screen.refresh": sh ("fbink -q -s -f"); reply (v, id, null, "true"); break;
+                    case "keyboard.show": lipc_set ("com.lab126.keyboard", "open", APP_ID + ":abc:1"); reply (v, id, null, "true"); break;
+                    case "keyboard.hide": lipc_set ("com.lab126.keyboard", "close", APP_ID); reply (v, id, null, "true"); break;
+                    case "sleep.ready":   snapshot (); reply (v, id, null, "true"); break;
+                    case "autostart.set": sh (Path.build_filename (ext_dir, "bin", "autostart.sh") + (arg (a, "on") == "true" ? " on" : " off")); reply (v, id, null, "true"); break;
+                    default:              reply (v, id, "commande inconnue : " + cmd, "null"); break;
                 }
             } catch (Error e) {
-                reply (id, e.message, "null");
+                reply (v, id, e.message, "null");
             }
         }
 
@@ -136,13 +149,13 @@ namespace PlanningPlus {
         }
 
         /** error : message en clair (ou null) ; result_json : du JSON déjà valide. */
-        private void reply (string id, string? error, string result_json) {
+        internal void reply (WebKit.WebView v, string id, string? error, string result_json) {
             var err = error == null ? "null" : json_str (error);
-            web.execute_script (@"PPBridge.reply($(int.parse (id)), {\"error\": $err, \"result\": $result_json});");
+            v.execute_script (@"PPBridge.reply($(int.parse (id)), {\"error\": $err, \"result\": $result_json});");
         }
 
-        private void emit (string name) {
-            web.execute_script (@"PPBridge.emit(\"$name\", null);");
+        private void emit (WebKit.WebView v, string name) {
+            v.execute_script (@"PPBridge.emit(\"$name\", null);");
         }
 
         // ---------- Réseau ----------
@@ -151,7 +164,7 @@ namespace PlanningPlus {
          * GET/POST vers l'API Planning+ (chemin relatif, jeton ajouté ici) ou vers la météo Open-Meteo.
          * Pas d'async Vala (GTask = GLib 2.36) : un fil classique, puis retour dans la boucle GTK par Idle.
          */
-        private void do_http (string id, HashTable<string, string> a) throws Error {
+        private void do_http (WebKit.WebView v, string id, HashTable<string, string> a) throws Error {
             var method = a.lookup ("method") ?? "GET";
             string url;
             string? token = null;
@@ -165,13 +178,13 @@ namespace PlanningPlus {
                 url = cfg.get_string ("planningplus", "api_base").strip () + path;
                 token = cfg.get_string ("planningplus", "token").strip ();
             }
-            var job = new HttpJob (this, id, method, url, token, a.lookup ("body"));
+            var job = new HttpJob (this, v, id, method, url, token, a.lookup ("body"));
             job.start ();
         }
 
         internal void http_done (HttpJob job) {
-            if (job.status < 100) reply (job.id, "hors ligne", "null");
-            else reply (job.id, null, @"{\"status\": $(job.status), \"text\": $(json_str (job.text))}");
+            if (job.status < 100) reply (job.view, job.id, "hors ligne", "null");
+            else reply (job.view, job.id, null, @"{\"status\": $(job.status), \"text\": $(json_str (job.text))}");
         }
 
         // ---------- Stockage (hors ligne) ----------
@@ -240,14 +253,10 @@ namespace PlanningPlus {
             destroy ();
         }
 
-        /** Capture la fenêtre (écran de veille déjà dessiné par la page) en PNG pour ppd.sh. */
+        /** Capture la fenêtre hors écran (l'écran de veille vient d'y être dessiné) en PNG pour ppd.sh. */
         private void snapshot () {
-            var w = get_window ();
-            if (w == null) return;
-            int width, height;
-            w.get_size (out width, out height);
-            var pb = Gdk.pixbuf_get_from_drawable (null, w, null, 0, 0, 0, 0, width, height);
-            if (pb == null) return;
+            var pb = sleepwin.get_pixbuf ();
+            if (pb == null) { warning ("capture veille : image vide"); return; }
             try {
                 pb.save (SLEEP_PNG + ".tmp", "png");
                 FileUtils.rename (SLEEP_PNG + ".tmp", SLEEP_PNG);
@@ -300,6 +309,7 @@ namespace PlanningPlus {
     /** Une requête HTTP exécutée dans un fil (g_thread_create, disponible en GLib 2.29). */
     public class HttpJob : GLib.Object {
         public App app;
+        public WebKit.WebView view;
         public string id;
         public string method;
         public string url;
@@ -308,8 +318,8 @@ namespace PlanningPlus {
         public uint status = 0;
         public string text = "";
 
-        public HttpJob (App app, string id, string method, string url, string? token, string? body) {
-            this.app = app; this.id = id; this.method = method; this.url = url; this.token = token; this.body = body;
+        public HttpJob (App app, WebKit.WebView view, string id, string method, string url, string? token, string? body) {
+            this.app = app; this.view = view; this.id = id; this.method = method; this.url = url; this.token = token; this.body = body;
         }
 
         public void start () {

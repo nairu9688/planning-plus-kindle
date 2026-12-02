@@ -23,6 +23,7 @@ export const SHOTS = [
   { name: "07-accueil-chrono", q: "now=2026-11-25T20:49&focus=47", title: "Accueil · chrono en cours", desc: "Le chrono reste visible partout." },
   { name: "13-ce-soir", q: "now=2026-11-25T18:40&view=soir", title: "Ce soir", desc: "Étude ou maison, programme à cocher, commencer la première tâche." },
   { name: "14-agenda-semaine", q: "now=2026-11-25T10:36&view=agenda&ag=7", title: "Agenda · 7 jours", desc: "La semaine à l'horizontale, pastilles des devoirs." },
+  { name: "15-postit", q: "now=2026-11-25T10:36&note=n2", title: "Post-it agrandi", desc: "Toucher un post-it l'ouvre en grand ; Ranger seulement sur demande." },
   { name: "08-agenda", q: "now=2026-11-25T10:36&view=agenda", title: "Agenda 3 jours", desc: "Cours, khôlles et sessions, avec l'heure actuelle." },
   { name: "09-devoirs", q: "now=2026-11-25T10:36&view=devoirs", title: "Devoirs", desc: "Un tap pour cocher, synchronisé avec Google Tasks." },
   { name: "10-echeances", q: "now=2026-11-25T10:36&view=echeances", title: "Échéances", desc: "DS avec jauge de préparation, khôlles, concours blanc." },
