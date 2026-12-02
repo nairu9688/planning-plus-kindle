@@ -600,32 +600,32 @@
     var ds = L.heroExam(d), kh = (d.kholles || [])[0], hw = (d.homework || []).slice(0, 2);
     if (ds) {
       var ev = ds.countdown ? ds.countdown.evenings : L.daysUntil(ds.start, t);
-      h += '<div class="card ls-card ink" data-go="echeances" style="left:24px;top:152px;width:372px;height:72px">' +
+      h += '<div class="card ls-card ink" data-go="echeances" style="left:24px;top:166px;width:372px;height:70px">' +
         '<div class="ls-num">' + ev + "<small>" + (ev > 1 ? " soirs" : " soir") + '</small></div>' +
         '<div class="ls-txt"><div class="eyebrow">DS · ' + esc(ds.dayLabel) + '</div><div class="t">' + esc(ds.short) + "</div>" +
         (ds.gauge != null ? '<div class="bar thin"><i style="width:' + Math.round(ds.gauge * 100) + '%"></i></div>' : "") + "</div></div>";
     }
     if (kh) {
       var kdl = L.daysUntil(kh.start, t);
-      h += '<div class="card ls-card" data-go="echeances" style="left:24px;top:240px;width:372px;height:72px">' +
+      h += '<div class="card ls-card" data-go="echeances" style="left:24px;top:248px;width:372px;height:70px">' +
         '<div class="ls-num">' + (kdl === 0 ? esc(kh.time) : "J-" + kdl) + '</div>' +
         '<div class="ls-txt"><div class="eyebrow">Khôlle · ' + (kdl === 0 ? "aujourd'hui" : kdl === 1 ? "demain" : esc(kh.dayLabel)) + '</div><div class="t">' + esc(tiny(kh.subject)) + (kh.teacher ? " · " + esc(kh.teacher) : "") + "</div>" +
         (kh.questionsToReview ? '<div class="m"><b>' + plural(kh.questionsToReview, "question", "questions") + "</b> à revoir</div>" : kh.location ? '<div class="m">' + esc(kh.location) + "</div>" : "") + "</div></div>";
     }
-    h += '<div class="card line ls-card" style="left:24px;top:328px;width:372px;height:154px"><div class="card-h"><div class="eyebrow">À rendre</div><div class="r" data-go="devoirs">' + (d.homeworkCounts ? d.homeworkCounts.open : hw.length) + ' ›</div></div><div class="list">';
+    h += '<div class="card line ls-card" style="left:24px;top:330px;width:372px;height:148px"><div class="card-h"><div class="eyebrow">À rendre</div><div class="r" data-go="devoirs">' + (d.homeworkCounts ? d.homeworkCounts.open : hw.length) + ' ›</div></div><div class="list">';
     for (var j = 0; j < hw.length; j++) h += hwItem(hw[j], true);
     if (!hw.length) h += '<div class="muted">Rien à rendre.</div>';
     h += "</div></div>";
 
     // Colonne droite : planning 3 jours, post-its
     var pd = L.pageDays(d.days, t, 0, 3);
-    h += '<div class="card line ls-card mini-sch" data-go="agenda" style="left:412px;top:152px;width:388px;height:230px"><div class="card-h"><div class="eyebrow">3 jours</div><div class="r">Agenda ›</div></div>' +
-      schedule(pd.days, { w: 364, h: 188, size: "sm", nowLine: true, badges: L.dayBadges(d), range: { h0: 8, h1: 20 } }) + "</div>";
+    h += '<div class="card line ls-card mini-sch" data-go="agenda" style="left:412px;top:166px;width:388px;height:226px"><div class="card-h"><div class="eyebrow">3 jours</div><div class="r">Agenda ›</div></div>' +
+      schedule(pd.days, { w: 364, h: 184, size: "sm", nowLine: true, badges: L.dayBadges(d), range: { h0: 8, h1: 20 } }) + "</div>";
     var notes = d.notes || [];
     if (notes.length) {
-      h += '<div style="position:absolute;left:412px;top:400px;width:186px">' + postit(notes[0], 0, 80) + "</div>";
-      if (notes.length > 1) h += '<div style="position:absolute;left:614px;top:400px;width:186px">' + postit(notes[1], 1, 80) + "</div>";
-    } else h += '<div style="position:absolute;left:412px;top:400px;width:388px"><div class="pi t1" style="height:80px">Aucun post-it. Ajoute-les depuis Planning+.</div></div>';
+      h += '<div style="position:absolute;left:412px;top:406px;width:186px">' + postit(notes[0], 0, 80) + "</div>";
+      if (notes.length > 1) h += '<div style="position:absolute;left:614px;top:406px;width:186px">' + postit(notes[1], 1, 80) + "</div>";
+    } else h += '<div style="position:absolute;left:412px;top:406px;width:388px"><div class="pi t1" style="height:80px">Aucun post-it. Ajoute-les depuis Planning+.</div></div>';
 
     return h + "</div>" + dock("home") + toastHtml();
   }
