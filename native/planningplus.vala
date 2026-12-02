@@ -61,7 +61,9 @@ namespace PlanningPlus {
             // L'écran de veille est rendu dans une fenêtre hors écran (GTK 2.20) : au moment de la mise
             // en veille, l'écran d'Amazon recouvre déjà la fenêtre visible, dont la capture serait vide.
             sleepwin = new Gtk.OffscreenWindow ();
-            sleepwin.set_default_size (get_screen ().get_width (), get_screen ().get_height ());
+            // Taille de l'écran 600 × 800 (Kindle 10e gén.) : pas celle rapportée par GTK, plus large.
+            sleepwin.set_size_request (600, 800);
+            sleepwin.set_default_size (600, 800);
             sleepweb = make_view (true);
             sleepwin.add (sleepweb);
             sleepwin.show_all ();
@@ -255,8 +257,10 @@ namespace PlanningPlus {
 
         /** Capture la fenêtre hors écran (l'écran de veille vient d'y être dessiné) en PNG pour ppd.sh. */
         private void snapshot () {
-            var pb = sleepwin.get_pixbuf ();
-            if (pb == null) { warning ("capture veille : image vide"); return; }
+            var pb0 = sleepwin.get_pixbuf ();
+            if (pb0 == null) { warning ("capture veille : image vide"); return; }
+            var pb = pb0.scale_simple (600, 800, Gdk.InterpType.BILINEAR);
+            if (pb == null) return;
             try {
                 pb.save (SLEEP_PNG + ".tmp", "png");
                 FileUtils.rename (SLEEP_PNG + ".tmp", SLEEP_PNG);

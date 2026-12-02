@@ -674,6 +674,12 @@
       app.style.height = "824px";
       return;
     }
+    if (root.PP_SLEEP_ONLY) {
+      // Écran de veille : fenêtre de 600 × 800 px exactement (Kindle 10e gén.), sans échelle dérivée de la fenêtre.
+      document.body.style.zoom = 600 / 618;
+      document.getElementById("app").style.height = "824px";
+      return;
+    }
     var w = root.innerWidth || 618, z = w / 618;
     // Écran 600 px (Kindle 10e gén., 167 ppp) : mode grand texte.
     var p = root.PPMock && root.PPMock.params;
